@@ -38,3 +38,14 @@
 - ◆ New code paths without tests (cross-check the lean-tdd completion checklist)
 - ◆ Integration tests sharing dirty state (no isolation/cleanup)
 - · Mock-call assertions substituting for real behavior assertions
+
+## Structural and design contracts (PPP / Clean Code / Fowler)
+
+> Check **only lines newly introduced or touched in this diff** — never pad Minor counts with untouched legacy code. Project AGENTS.md and package-local naming conventions take precedence.
+
+- ⚠️ **Behavior change smuggled into a "pure refactor"**: `>`/`>=` boundary changes, altered `&&`/`||` short-circuit order, BigDecimal scale/rounding changes, changed exception types or null-vs-empty-collection contracts inside a refactor claim, or structural moves mixed with new features in one indistinguishable diff
+- ⚠️ **Spring proxy broken by complexity reduction**: moving `@Transactional` / `@Async` / `@Cacheable` logic into a `this.` self-invocation or moving it across beans to split a long method (silently disables transactions/aspects)
+- ◆ **LSP violation / refused bequest**: subclass override throws `UnsupportedOperationException`, ignores core superclass invariants, or strengthens preconditions (prefer composition/delegation over inheritance)
+- ◆ **CQS and encapsulation breaches**: public query method mutates shared state or writes to DB; returning internal mutable `List`/`Map` so callers bypass invariants; returning `null` from collection queries forcing caller null checks (framework contracts like MyBatis mappers / JPA queries excepted)
+- ◆ **Mixed abstraction levels (Stepdown)**: high-level orchestration interleaved with raw SQL building, JSON string assembly, or low-level formatting. Conversely, do not force extraction of 1–2 line forwarding wrappers (Lazy Elements — inline them)
+- · **New parameter/naming debt in this diff**: adding a 5th+ parameter to a method, introducing a new `boolean` behavior flag (leave untouched legacy params alone), new misleading names like `data`/`temp`/`xxxList` (when not a List)

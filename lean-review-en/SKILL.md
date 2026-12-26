@@ -39,7 +39,7 @@ Skipping any step is lying, not verifying.
 | Agent completed | Your own VCS diff inspection | Agent reports "success" |
 | Requirements met | Line-by-line checklist against the spec | All tests green (green ≠ complete) |
 
-**Regression test red-green loop**: write test → run (pass) → revert the fix → run (must FAIL) → restore the fix → run (pass). A "regression test" missing the middle steps is not trustworthy.
+**Regression test red-green loop**: write test → run (pass) → revert the fix → run (must FAIL) → restore the fix → run (pass). A "regression test" missing the middle steps is not trustworthy. **Exception for pure structural refactors (behavior unchanged)**: instead of reverting a bug fix, show green tests on the refactored code plus red evidence that the tests catch broken behavior — e.g. a deliberate logic/boundary mutation (in an isolated copy, or reverted immediately after verifying) or killed mutants via `mutator`. Characterization tests pinned green before the refactor and still asserting the same outputs after it are core evidence.
 
 ## Pre-commit review (before commit / PR)
 
