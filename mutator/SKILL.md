@@ -1,6 +1,6 @@
 ---
 name: mutator
-description: 在 Java/Maven 项目中用 PIT 变异测试验证测试是否真能抓 bug（JVM 内存字节码变异，不改 .java 源码；通过临时 pom 副本运行，绝不修改用户的 pom.xml），并提供零插件依赖的手动 guard 变异兜底方案。当用户提到变异测试、测试质量、假测试、断言太弱、覆盖率虚高、surviving mutants、PIT、验证测试有效性时使用。
+description: 用变异测试验证测试是否真能抓 bug。Java/Maven 首选 PIT（JVM 字节码变异，通过临时 pom 副本运行，绝不修改用户的 pom.xml）+ 手动 guard 兜底；Python 等非 Maven 项目用手动 guard 隔离副本模式（--test-cmd，支持 pytest，不改原项目源码）。当用户提到变异测试、测试质量、假测试、断言太弱、覆盖率虚高、surviving mutants、PIT、验证测试有效性时使用。
 ---
 
 # Mutator (Java/Maven 定制版)
@@ -84,6 +84,29 @@ python3 "<skill_dir>/scripts/pit_mutate.py" --root . --classes '...' --tests '..
    - 先在隔离副本里跑一遍**未变异的基线测试**，红了直接退出（退出码 2），绿了之后以基线耗时为参考设超时（可用 `--timeout` 覆盖；超时自动杀掉整个 Maven/Java 进程组，不留孤儿 Java 进程）。
    - 每次只变异一处，跑完立即恢复文件再测下一个（因此是**顺序执行**，不要用并行脚本重复调用它以免端口冲突）。
    - **退出码骗局防护**：如果 Surefire 报 `No tests matching pattern` 导致 Maven 退出码非 0，脚本会把它标成 `INVALID_TEST` 而不是 `KILLED`——**退出码非 0 ≠ 测试杀死了变异**，没有匹配到测试的失败是假击杀。编译错误被杀（`KILLED_COMPILE`）也和断言测试击杀（`KILLED`）分开列出。
+
+### Python / 非 Maven 用法（`--test-cmd` 通用模板，模式 B 专用）
+
+模式 A 的 PIT 只适用于 JVM；**Python 项目直接用模式 B 加 `--test-cmd`**（脚本零第三方依赖，测试用项目自己的解释器跑，绝不往环境里 `pip install` pytest）：
+
+1. 先确认项目基线绿（遵守项目 `AGENTS.md` 的解释器、`PYTHONPATH` 与测试库隔离规则；例如 `wiseinvest` 用 `PYTHONPATH=. ./venv/bin/python` 且测试不得碰 dev 库）。
+2. 编写 manifest（`file` 相对 `--root`；`test` 填 **pytest 文件或 nodeid**，如 `backend/tests/test_fees.py::test_cap_boundary`，不要只写函数名）：
+   ```json
+   [
+     {"id": "M1", "file": "backend/core/fees.py", "old": "if qty >= limit:", "new": "if qty > limit:", "desc": "限购边界 >= 改 >", "test": "backend/tests/test_fees.py::test_cap_boundary"}
+   ]
+   ```
+3. 执行（`--python` 指向项目 venv 解释器；不传时自动找 `./.venv/bin/python` 或 `./venv/bin/python`）：
+   ```bash
+   PYTHONPATH=. python3 "<skill_dir>/scripts/manual_mutate.py" --root . \
+     --python ./venv/bin/python \
+     --test-cmd "{python} -m pytest -q -p no:cacheprovider {test}" \
+     --manifest /tmp/manual-mut.json
+   ```
+   - `--test-cmd` 用 `shlex` 切分（不经 shell），按 token 替换 `{python}`（项目解释器绝对路径）和 `{test}`（每项的 `test`）。
+   - **防「测了未变异原代码」假存活**：复制项目到 `/tmp` 时会排除 `venv`、`.venv`、`__pycache__`、`.pytest_cache`、`.worktrees` 等目录，并把临时副本根目录与 `src/` 前置写入 `PYTHONPATH`（相对 `PYTHONPATH` 也按临时副本解析），确保 `pip install -e .` 的项目也优先 import 变异后的副本。原目录文件哈希不变。
+   - **Python 判定规则**：pytest **退出码 `5`（收集到 0 个测试）→ `INVALID_TEST`**（绝不把没匹配到测试当击杀）；输出含 `SyntaxError`/`IndentationError` → `KILLED_COMPILE`（语法错被解释器抓到，不算测试断言击杀）；断言失败退出码非 0 → `KILLED`；退出码 0 → `SURVIVED`。基线红直接退出码 `2` 拒跑。
+   - **结果解读纪律与 Java 完全相同**（下方「存活变异体的分诊与闭环」全部适用）：Python 动态类型下改 `old` 字符串时注意缩进与上下文唯一匹配；若为「等价变异」必须给严格推导并经用户或独立审查确认，不自己宣布杀不死就是等价。第 5 步「复测」对 Python 用**完全相同的 `--test-cmd` 和 manifest** 重跑。
 
 ## 存活变异体的分诊与闭环（两种模式通用）
 
