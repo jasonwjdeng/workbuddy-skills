@@ -14,7 +14,7 @@ This is a **discipline skill (model-invoked)**: it applies automatically when th
 
 ## Stack detection (once, before starting)
 
-Scan the project root for stack markers (`pom.xml`/`build.gradle` → Java; `pyproject.toml`/`requirements.txt` → Python). On a hit, read the matching stack reference under `references/` (e.g. `java-spring-boot.md`, `python-quant.md`) and apply its conventions. No marker matched → skip this step and use the generic rules only. **The project's AGENTS.md conventions take precedence over stack references.**
+Scan project root for stack markers: `pom.xml`/`build.gradle` → Java, read `references/java-spring-boot.md`; `pyproject.toml`/`requirements.txt`/`setup.py`/`pytest.ini` → Python, **read `references/python-general.md` first**, and if dependencies include quant packages (vectorbt/pypfopt/akshare/baostock, etc.) **also read `python-quant.md`**. Apply the loaded conventions. No marker matched → skip this step and use the generic rules only. **The project's AGENTS.md conventions take precedence over stack references.**
 
 ## The cycle
 
