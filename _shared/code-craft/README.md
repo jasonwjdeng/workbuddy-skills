@@ -7,7 +7,8 @@
 ## 引用路径约定
 
 - 本机绝对路径：`~/.workbuddy/skills/_shared/code-craft/<文件名>`（各技能 `SKILL.md` 引用时统一写此绝对路径，Claude Code / Codex / OpenCode / WorkBuddy 均可直接 `Read`）。
-- 若仓库被 clone 到其他根目录，把 `~/.workbuddy/skills` 替换为该仓库根目录即可；禁止在本目录之外的技能文件里整段复制 `refactor-micro-steps.md` 的内容（防霰弹式漂移）。
+- 若仓库被 clone 到其他根目录，把 `~/.workbuddy/skills` 替换为该仓库根目录即可；禁止在本目录之外的技能文件里整段复制 `refactor-micro-steps.md` 或 `python-notes.md` 的内容（防霰弹式漂移）。
+- **按语言选用微步卡**：Java 项目读 `refactor-micro-steps.md`（含 Java/Spring 红线）；Python 项目同时参考 `refactor-micro-steps.md` 的步骤骨架与 **`python-notes.md`**（Python 等价红线与逐卡替换口径）。
 
 ## 冲突优先级宪法（所有内嵌补充统一服从）
 
@@ -42,14 +43,19 @@
 
 ## 内嵌落点索引（改动现有技能时对照）
 
-> 落地进度：`lean-tdd`、`lean-review`、`crapper`、`deslop`（均含对应 `-en` 双胞胎与 `java-spring-boot.md`）已于 2026-12-26 完成最小内核补丁；`lean-design` 与 `lean-implement`（含 `-en`）的 T1/T2 计划内重构接力为待落地项。
+> 落地进度：Java 最小内核补丁于 2026-12-26 完成（`lean-tdd`、`lean-review`、`crapper`、`deslop` 及 `-en`）；Python 兼容扩展于 2026-12-28 落地（`lean-tdd`、`lean-review`、`lean-debug` 新增 `python-general.md`，`deslop` 双栈，`crapper`/`mutator`/`dryer` 脚本双栈）。`lean-design` 与 `lean-implement`（含 `-en`）的 T1/T2 计划内重构接力仍为待选项。
 
 | 现有技能 | 吸收的三本书增量 | 引用的共享文件 |
 |---|---|---|
-| `lean-design`（含 `-en`） | SRP 变化轴、DIP 接口非必需闸门、模式引入三闸门（表驱动 > 策略 > 工厂）、T1 结构准备 / T2 行为变更任务拆分 | `refactor-micro-steps.md` |
-| `lean-tdd`（含 `-en`） | 表征测试先绿豁免先红、REFACTOR 微步纪律、CQS/参数/命名 Clean Code 编码细则（写进 `java-spring-boot.md`） | `refactor-micro-steps.md` |
-| `crapper` | 降 CC 六板斧补 Fowler 微步骤与 Lazy Element 内联回退；非 CC 结构病因不硬拆 | `refactor-micro-steps.md` |
-| `deslop` | 靶子补私有 boolean 开关、外露可变集合、噪音命名；护栏补内联回退与 Why 注释白名单 | 不引用长卡（SKILL.md 内自洽） |
-| `lean-implement`（含 `-en`） | 计划内纯重构任务 SOP（基线绿/表征测试 → 按微步逐步验证 → 独立 commit） | `refactor-micro-steps.md` |
-| `lean-review`（含 `-en`） | `java-spring-boot.md` 按 ⚠️/◆/· 收 LSP、CQS、封装集合、Stepdown、包环 ADP；纯重构红绿替代证据说明 | 不引用长卡（清单内自洽） |
-| `dryer` / `mutator` | **本体不改**（规则已自洽），仅在上述技能中引用其能力 | 不引用 |
+| `lean-design`（含 `-en`） | SRP 变化轴、DIP 接口非必需闸门、模式引入三闸门（表驱动 > 策略 > 工厂）、T1 结构准备 / T2 行为变更任务拆分（待落地） | `refactor-micro-steps.md` |
+| `lean-tdd`（含 `-en`） | Java：表征测试循环与 Clean Code 编码细则（`java-spring-boot.md`）；Python：`python-general.md`（解释器铁律、pytest 防假绿、Clean Code Python 版、`or`/可变默认参数红线） | `refactor-micro-steps.md`（Java）；`python-notes.md`（Python） |
+| `crapper` | 降 CC 六板斧补 Fowler 微步骤与 Lazy Element 内联回退；非 CC 结构病因不硬拆；Python 侧用自带 `py_crap_report.py` | `refactor-micro-steps.md` / `python-notes.md` |
+| `deslop` | Java + Python 双栈局部表达债靶子、内联回退与 Why 注释白名单 | 不引用长卡（SKILL.md 内自洽） |
+| `lean-implement`（含 `-en`） | 计划内纯重构任务 SOP（待落地） | `refactor-micro-steps.md` |
+| `lean-review`（含 `-en`） | Java：`java-spring-boot.md` 结构契约分级；Python：`python-general.md`（⚠️/◆/· 安全、吞错、mock、async、契约分级） | 不引用长卡（清单内自洽） |
+| `dryer` / `mutator` | 三闸门与测试网验证原则不变；脚本扩展支持 Python（jscpd `--lang python`、`manual_mutate.py --test-cmd`） | 不引用 |
+
+## Python 工具链补充红线
+
+- **绝不调用 `/usr/local/bin/{crapper,dryer,mutator}`**（Bob 大叔原版二进制）：它们会自动往项目 venv 或 PATH python 里 `pip install coverage/pytest`，测试未跑通时按 0% 覆盖率算 CRAP（虚高），并在项目根写 `.metrics/` 与 `target/mutation-workers/`。Python 与 Java 均只用各技能自带脚本。
+- **环境零污染**：任何脚本缺依赖时报告缺失并退出，绝不自动 `pip install` 或往 WorkBuddy 托管 Python、conda base 里装包；覆盖率与临时 pom/manifest 一律放系统临时目录，跑完即清。
