@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scan Java code duplication using jscpd (via npx) and summarize JSON results.
+"""Scan Java or Python code duplication using jscpd (via npx) and summarize JSON results.
 
 Stdlib-only wrapper (Python 3.9+). Writes jscpd reports to a temporary directory
 so the user's project tree stays clean. Exits 4 when jscpd/npx cannot run, so the
@@ -17,13 +17,22 @@ import tempfile
 from pathlib import Path
 
 DEFAULT_JSCPD_VERSION = "5.4.4"
-DEFAULT_IGNORE = "**/target/**,**/build/**,**/generated/**,**/generated-sources/**,**/node_modules/**,.git/**"
+DEFAULT_IGNORE = (
+    "**/target/**,**/build/**,**/generated/**,**/generated-sources/**,**/node_modules/**,"
+    ".git/**,**/.git/**,**/venv/**,**/.venv/**,**/env/**,**/__pycache__/**,"
+    "**/.tox/**,**/.nox/**,**/.worktrees/**,**/.pytest_cache/**,**/*.egg-info/**"
+)
 BOILERPLATE_FILE_RE = re.compile(r".*(Dto|DTO|VO|Entity|Model|Request|Response|PO)\.java$")
+PY_GENERATED_RE = re.compile(r".*(_pb2|_pb2_grpc|_pb2\.pyi)\.py$")
 GETTER_SETTER_RE = re.compile(r"^\s*public\s+[\w<>\[\], ?]+\s+(get|is|set)[A-Z]\w*\s*\([^)]*\)\s*\{\s*(return\s+[\w.]+\s*;|this\.\w+\s*=\s*\w+\s*;)?\s*\}\s*$", re.MULTILINE)
 
 
-def is_boilerplate_like(a_name: str, b_name: str, fragment: str) -> list[str]:
+def is_boilerplate_like(a_name: str, b_name: str, fragment: str, lang: str) -> list[str]:
     tags: list[str] = []
+    if lang == "python":
+        if PY_GENERATED_RE.match(a_name) or PY_GENERATED_RE.match(b_name):
+            tags.append("protobuf生成代码(_pb2)")
+        return tags
     if BOILERPLATE_FILE_RE.match(a_name) or BOILERPLATE_FILE_RE.match(b_name):
         tags.append("dto/model文件名")
     non_empty = [ln for ln in fragment.splitlines() if ln.strip()]
@@ -33,9 +42,11 @@ def is_boilerplate_like(a_name: str, b_name: str, fragment: str) -> list[str]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Java duplication scan via jscpd (stdlib wrapper).")
-    ap.add_argument("scopes", nargs="*", help="Paths to scan (relative to --root). Default: src/main/java if present, else .")
+    ap = argparse.ArgumentParser(description="Java/Python duplication scan via jscpd (stdlib wrapper).")
+    ap.add_argument("scopes", nargs="*", help="Paths to scan (relative to --root). Default: src/main/java (Java) or src (Python) if present, else .")
     ap.add_argument("--root", default=".", help="Project root directory (default: current dir)")
+    ap.add_argument("--lang", choices=["auto", "java", "python"], default="auto",
+                    help="Language passed to jscpd --format (default: auto -> java if pom.xml exists, else python if pyproject/requirements present, else java)")
     ap.add_argument("--pass", type=int, choices=[1, 2, 3], default=1, dest="pass_num",
                     help="1=exact clones (default, low noise); 2=renamed clones (--ignore-identifiers); 3=near-miss (--max-gap-lines 1)")
     ap.add_argument("--min-lines", type=int, default=5, help="Minimum clone lines (default: 5)")
@@ -57,7 +68,21 @@ def main() -> int:
         print("FALLBACK_NEEDED: 'npx' not found in PATH. Use the manual read/grep fallback in SKILL.md (do not invent Jaccard scores).", file=sys.stderr)
         return 4
 
-    scopes = args.scopes or (["src/main/java"] if (root / "src/main/java").is_dir() else ["."])
+    lang = args.lang
+    if lang == "auto":
+        if (root / "pom.xml").is_file():
+            lang = "java"
+        elif (root / "pyproject.toml").is_file() or (root / "requirements.txt").is_file():
+            lang = "python"
+        else:
+            lang = "java"
+
+    if args.scopes:
+        scopes = args.scopes
+    elif lang == "java":
+        scopes = ["src/main/java"] if (root / "src/main/java").is_dir() else ["."]
+    else:
+        scopes = ["src"] if (root / "src").is_dir() else ["."]
     for s in scopes:
         if not (root / s).exists():
             print(f"ERROR: scope path not found under root: {s}", file=sys.stderr)
@@ -71,7 +96,7 @@ def main() -> int:
             npx, "--yes", f"jscpd@{args.jscpd_version}",
             "--reporters", "json",
             "--output", tmp,
-            "--format", "java",
+            "--format", lang,
             "--min-lines", str(args.min_lines),
             "--min-tokens", str(min_tokens),
             "--ignore", args.ignore,
@@ -121,7 +146,7 @@ def main() -> int:
             "file2": f"{n2}:{f2.get('start')}-{f2.get('end')}",
             "file1_name": n1,
             "file2_name": n2,
-            "tags": is_boilerplate_like(n1, n2, frag),
+            "tags": is_boilerplate_like(n1, n2, frag, lang),
             "fragment": frag,
         })
 
@@ -142,7 +167,7 @@ def main() -> int:
         }, indent=2, ensure_ascii=False))
     else:
         pass_label = {1: "exact 精确复制 (最低噪音)", 2: "renamed 忽略变量名后的克隆 (中噪音，需人工甄别)", 3: "near-miss 允许局部改动的近似复制 (高噪音)"}[args.pass_num]
-        print(f"jscpd duplication scan | pass {args.pass_num}: {pass_label}")
+        print(f"jscpd duplication scan ({lang}) | pass {args.pass_num}: {pass_label}")
         print(f"Scopes: {scopes} | min-lines={args.min_lines}, min-tokens={min_tokens}")
         print(f"Files analyzed: {total_stats.get('sources', total_stats.get('files', '?'))} | Overall duplicated lines: {dup_pct}% | Clone pairs found: {len(items)}")
         if not items:

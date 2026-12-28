@@ -1,15 +1,15 @@
 ---
 name: dryer
-description: 检测并治理 Java/Maven 项目中的代码重复：用 jscpd 分三遍扫描精确/改名/近似克隆，再结合变更原因、Rule of Three 与安全规则唯一性闸门决定是否抽象。不依赖 Uncle Bob 的 Python dryer。当用户提到代码重复、复制粘贴、DRY、消除重复、抽取公共方法/父类、代码坏味道时使用。
+description: 检测并治理 Java/Maven 与 Python 项目中的代码重复：用 jscpd 分三遍扫描精确/改名/近似克隆，再结合变更原因、Rule of Three 与安全规则唯一性闸门决定是否抽象。不调用 Uncle Bob 的 dryer 二进制。当用户提到代码重复、复制粘贴、DRY、消除重复、抽取公共方法/父类、代码坏味道时使用。
 ---
 
-# Dryer (Java/Maven 定制版)
+# Dryer (Java / Python 双栈版)
 
 用确定性工具找出候选重复代码，但把「合并」的决定权交给**变更原因和业务语义**，防止为了消重造出错误的公共抽象。
 
 ## 边界（重要）
 
-- **不要调用 `/usr/local/bin/dryer` 或 Uncle Bob 的 Python dryer**。用本技能自带脚本（内部调用标准 npm 工具 `jscpd`，Java token 级比对，报告写进临时目录，项目里零残留）。
+- **不要调用 `/usr/local/bin/dryer` 或 Uncle Bob 的 dryer 二进制**。用本技能自带脚本 `scan_dups.py`（内部调用标准 npm 工具 `jscpd` token 级比对，支持 `--lang java` / `--lang python` / `--lang auto`，报告写进临时目录，项目里零残留）。
 - 相似度分数（jscpd 的克隆行区间）是**线索不是判决**：哪怕两段代码 100% 相同，下面写明的跳过情形也不能合并。
 
 ## 第一步：分三遍扫描，先低噪音后高噪音
@@ -30,8 +30,14 @@ python3 "<skill_dir>/scripts/scan_dups.py" --root . --pass 2 src/main/java
 python3 "<skill_dir>/scripts/scan_dups.py" --root . --pass 3 src/main/java
 ```
 
-- 默认阈值 `--min-lines 5`、`--min-tokens 50/70`（适合过滤 Java getter/setter 和短模板噪音），可用 `--min-tokens` 调整。
-- 默认自动忽略 `target/`、`build/`、`generated-sources/`、`.git/`。退出码：`0` 正常；`3` 达到 `--max-dup-pct` 门禁；**`4` 表示 npx/jscpd 跑不起来（未装 Node、内网离线或拉包失败）**——此时转下面的「离线兜底流程」，**不要反复重试 npx**。
+- **Python 项目用法**（`pyproject.toml` / `requirements.txt` 存在时 `--lang auto` 会自动选 Python，也可显式传 `--lang python`）：
+  ```bash
+  python3 "<skill_dir>/scripts/scan_dups.py" --root . --lang python src backend
+  python3 "<skill_dir>/scripts/scan_dups.py" --root . --lang python --pass 2 backend/modules/order
+  ```
+  不传扫描目录时默认扫 `src`（存在则取）否则 `.`；jscpd 只比对 `.py` token。
+- 默认阈值 `--min-lines 5`、`--min-tokens 50/70`（适合过滤 Java getter/setter 和短模板噪音），可用 `--min-tokens` 调整；**Python 语法紧凑（def/缩进占位少），同样 5 行代码 token 数比 Java 少，若漏报多可把 `--min-tokens` 降到 30–40**（配合 `--min-lines 5` 守住小函数不滥报的底线）。
+- 默认自动忽略 `target/`、`build/`、`generated-sources/`、`.git/` 以及 Python 专用的 `venv/`、`.venv/`、`__pycache__/`、`.tox/`、`.worktrees/`、`*.egg-info/`（不会扫虚拟环境里的第三方库）。退出码：`0` 正常；`3` 达到 `--max-dup-pct` 门禁；**`4` 表示 npx/jscpd 跑不起来（未装 Node、内网离线或拉包失败）**——此时转下面的「离线兜底流程」，**不要反复重试 npx**。
 
 ### 离线兜底流程（退出码 4 或无 Node 时）
 
