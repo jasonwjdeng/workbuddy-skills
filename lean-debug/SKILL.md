@@ -14,7 +14,7 @@ invocation: model
 
 ## 技术栈检测（Phase 1 前，一次性）
 
-扫描栈标记（`pom.xml`/`build.gradle` → `references/java-spring-boot.md`；quant 依赖 → `references/python-quant.md`），命中则加载——里面有栈内的回路构造优先序、假设边界插桩点和诊断工具（OOM 决策树、pg_stat_statements、pandas 索引对齐坑等）。未命中 → 跳过。
+扫描栈标记：`pom.xml`/`build.gradle` → `references/java-spring-boot.md`；`pyproject.toml`/`requirements.txt`/`setup.py`/`pytest.ini` → 先读 `references/python-general.md`（解释器/导入路径对齐、pytest 聚焦回路、SQLAlchemy/pandas/async 根因表），若依赖含 vectorbt/pypfopt/akshare/baostock 等量化包则**再叠加读** `python-quant.md`。命中则加载——里面有栈内的回路构造优先序、假设边界插桩点和诊断工具（OOM 决策树、pg_stat_statements、pandas 索引对齐坑等）。未命中 → 跳过。项目 AGENTS.md 约定优先。
 
 ## Phase 0：脱敏红线
 
