@@ -16,7 +16,7 @@ invocation: model
 
 ## 技术栈检测（评审前，一次性）
 
-扫描项目根目录的栈标记（`pom.xml`/`build.gradle` → Java；`pyproject.toml`/`requirements.txt` → Python），命中则读取 `references/` 下对应的栈检查清单（如 `java-spring-boot.md`、`python-quant.md`），按其中的 ⚠️/◆/· 预分级逐项核对。未命中 → 跳过。项目 AGENTS.md 约定优先。
+扫描项目根目录的栈标记：`pom.xml`/`build.gradle` → Java，读 `references/java-spring-boot.md`；`pyproject.toml`/`requirements.txt`/`setup.py`/`pytest.ini` → Python，**先读 `references/python-general.md`**，若依赖含 vectorbt/pypfopt/akshare/baostock 等量化包则**再叠加读** `python-quant.md`。按清单中的 ⚠️/◆/· 预分级逐项核对。未命中 → 跳过。项目 AGENTS.md 约定优先。
 
 ## 门函数（任何完成类声称前）
 

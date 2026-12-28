@@ -14,7 +14,7 @@ This is a **discipline skill (model-invoked)**: it applies automatically before 
 
 ## Stack detection (once, before reviewing)
 
-Scan the project root for stack markers (`pom.xml`/`build.gradle` → Java; `pyproject.toml`/`requirements.txt` → Python). On a hit, read the matching checklist under `references/` (e.g. `java-spring-boot.md`, `python-quant.md`) and check items by their ⚠️/◆/· pre-graded severity. No marker → skip. The project's AGENTS.md conventions take precedence.
+Scan project root for stack markers: `pom.xml`/`build.gradle` → Java, read `references/java-spring-boot.md`; `pyproject.toml`/`requirements.txt`/`setup.py`/`pytest.ini` → Python, **read `references/python-general.md` first**, and if dependencies include quant packages (vectorbt/pypfopt/akshare/baostock, etc.) **also read `python-quant.md`**. Check items by their ⚠️/◆/· pre-graded severity. No marker → skip. The project's AGENTS.md conventions take precedence.
 
 ## The gate (before any completion-type claim)
 
