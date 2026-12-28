@@ -1,11 +1,14 @@
 ---
 name: crapper
-description: 在 Java/Maven 项目中精确计算每个方法的 CRAP 分数（CC²×(1−cov)³+CC），直接读 JaCoCo XML 自带的 COMPLEXITY 与 INSTRUCTION 计数器，零第三方依赖、不改 pom.xml。当用户提到 CRAP、圈复杂度、方法风险分、复杂度热点、覆盖率风险、方法太复杂欠测试或代码质量门禁时使用。
+description: 在 Java/Maven 与 Python 项目中精确计算每个方法/函数的 CRAP 分数（CC²×(1−cov)³+CC）。Java 读 JaCoCo XML 自带计数器；Python 用纯标准库 AST 算 CC + coverage.py JSON 算覆盖率，均零额外依赖、不改构建文件。当用户提到 CRAP、圈复杂度、方法风险分、复杂度热点、覆盖率风险、方法太复杂欠测试或代码质量门禁时使用。
 ---
 
-# Crapper (Java/Maven 定制版)
+# Crapper (Java / Python 双栈)
 
-计算并解释 Java 方法的 CRAP 风险分，给出「降复杂度」或「补行为测试」的判断与验证闭环。
+计算并解释 Java 方法或 Python 函数的 CRAP 风险分，给出「降复杂度」或「补行为测试」的判断与验证闭环。
+
+- **Java / Maven 项目**（`pom.xml` 存在）→ 走下方 `## 第一步` 的 `scripts/crap_report.py`（JaCoCo 指令覆盖率口径）。
+- **Python 项目**（无 `pom.xml` 且有 `pyproject.toml`/`requirements.txt`/`setup.py`/`.py`）→ 跳到下方 **`## Python 项目入口`**，用 `scripts/py_crap_report.py`（纯标准库 AST + coverage.py，与 Java 的 JaCoCo 指令口径不同，汇报时必须说明口径）。
 
 ## 边界（重要）
 
@@ -40,6 +43,40 @@ python3 "<skill_dir>/scripts/crap_report.py" --root . --no-run --threshold 30 --
 - **已有 jacoco.xml 在非默认位置**：加 `--jacoco-xml path/to/jacoco.xml`。
 - **项目本来就有自定义 JaCoCo 配置（如多模块合并报告 jacoco-merge）**：可让用户先跑项目自己的 `./mvnw verify`，再用 `--no-run --jacoco-xml <路径>` 读取。
 - **想按行覆盖率算**：加 `--cov-mode line`（默认 `instruction`，与字节码复杂度同源，更敏感）。
+
+## Python 项目入口（py_crap_report.py）
+
+脚本只用 Python 3.9+ 标准库（AST 解析）+ 项目解释器里的 `coverage.py`；**绝不 pip install、不建 venv、不改 `pyproject.toml`/lock 文件、不往项目目录写任何 `.coverage`/`coverage.json`/`.pytest_cache` 文件**（全部在 `/tmp` 临时目录生成，跑完即删）。
+
+```bash
+PY_SCRIPT="<skill_dir>/scripts/py_crap_report.py"   # <skill_dir> 换成本 SKILL.md 所在目录绝对路径
+
+# 1) 标准用法：自动找 ./.venv/bin/python 或 ./venv/bin/python 跑 coverage run + pytest/unittest，输出 CRAP 最差 Top 40
+python3 "$PY_SCRIPT" --root . --source .    # --source 建议按项目源码目录传（如 ./src 或 ./backend）
+
+# 2) 指定解释器与测试范围（遵守项目 AGENTS.md 的 PYTHONPATH、测试 DB 隔离等硬规则）
+PYTHONPATH=. python3 "$PY_SCRIPT" --root . --python ./venv/bin/python --source backend --tests "backend/tests/test_fee.py"
+
+# 3) 只想秒出 CC 与函数行数（不跑测试、不算 CRAP，显示为 '-' / N/A）
+python3 "$PY_SCRIPT" --root . --no-run --top 30
+
+# 4) 已有现成的 coverage.py JSON 报告时直接读取（不重跑测试）
+python3 "$PY_SCRIPT" --root . --coverage-json path/to/coverage.json --top 30
+
+# 5) 质量门禁：最差 CRAP >= 30 时退出码为 3
+python3 "$PY_SCRIPT" --root . --source . --threshold 30
+```
+
+**口径与退出码（必须如实汇报）**：
+- **CC 口径**：纯 AST 静态计算（对齐 Bob 公开的 Python 规则）：基础 1 + `if`/`elif`/`for`/`async for`/`while`/`except` handler/每个 `match` case（含通配）/推导式 `if` 过滤/三元 + 每个 `and`/`or`；**嵌套函数并入外层函数不单独列条目，类定义内部不计入外层**；推导式循环本身不计、只计过滤 `if`。默认不含 `test_*.py`/`conftest.py`（加 `--include-tests` 才含）。
+- **覆盖率口径**：coverage.py 的**函数体语句行覆盖率**（`executed_lines` / (`executed_lines` + `missing_lines`)，剔除函数 `def` 头行、docstring 与嵌套类行），与 Java 的 JaCoCo 指令覆盖率不同。
+- 测试通过但某文件完全没被测试 import/执行到（不在 `coverage.json` 里）时，其函数按 **0% 覆盖**计入 CRAP，脚本会显式打印这类函数的数量。
+- 退出码：`0` 正常；`1` 参数错误（含 `--no-run` 纯 CC 模式误传 `--threshold`）；`2` **测试跑失败 / 缺 coverage.py / 缺 pytest**——测试红时直接拒绝计算 CRAP（**绝不按 0% 覆盖率硬算出虚高 CRAP**，也不自动 `pip install` 修环境），按报错提示让用户指定含 coverage/pytest 的项目解释器或改用 `--no-run`；`3` 最差 CRAP 达到 `--threshold`。
+
+**Python 降 CC 补充红线（叠加在下方六板斧上）**：
+- 六板斧的 Stepdown、内联回退、查找表优先于多态等原则通用；步骤卡改读 `~/.workbuddy/skills/_shared/code-craft/python-notes.md`（配合同目录 `refactor-micro-steps.md` 的步骤骨架），里面写明了 Python 的 `@lru_cache`/装饰器触发、SQLAlchemy session 懒加载边界、kwargs 参数名兼容与 `x or default` 误伤 `0` 的红线。
+- 查找表（板斧 3）在 Python 里用模块级 `dict` 映射到函数/方法，注意用 `lambda` 或函数对象延迟执行，不要把 `do_a()` 调用结果立即算好放进字典；字典 `get(key, default_fn)` 的默认值表达式也会提前求值，别踩。
+- 禁把 `or` 默认值简化加到判空上改变 `0`/`False` 分支；禁为了降 CC 把逻辑塞进多层嵌套三元或 `lambda` 绕开本脚本统计（算作弊）。反作弊红线同样适用于 Python（不往 `pyproject.toml` 塞 `coverage` omit 藏类）。
 
 ## 第二步：按口径解释数字，不要只看单个分数
 
