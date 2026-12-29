@@ -4,7 +4,7 @@
   "trigger": {
     "positive": [
       { "prompt": "research the ETF fee structures across brokers", "top_k": 3 },
-      { "prompt": "deep dive into vector database pricing", "top_k": 3, "note": "deep-research-engine 名字里带 deep/research，词法上天然抢 deep 分词；当前只能排 #2（top-3 内）" },
+      { "prompt": "deep dive into vector database pricing", "top_k": 3, "note": "历史：2026-12-29 曾排 #2 输给 deep-research-engine（名字带 deep+research，词法天然占词）；该 skill 移除后回到 #1，保留作回归用例" },
       { "prompt": "investigate the competitive landscape for AI note apps", "top_k": 3 },
       { "prompt": "due diligence on this company's business model", "top_k": 3 },
       { "prompt": "look into why PE percentile calculations differ between vendors", "top_k": 3 }

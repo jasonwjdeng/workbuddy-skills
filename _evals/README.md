@@ -46,12 +46,12 @@ _evals/
 | 碰撞 | 目录内任意两两 description 余弦 ≥ 0.75 报错，≥ 0.50 警告 |
 | 棘轮 | rank‑1 率低于 `baseline.json` 的 `min_rank1` 报错 |
 
-参与**竞争**的是 `~/.workbuddy/skills/*/SKILL.md` 全部 38 个 skill（37 个有可读 description）。只有 `lean-*` 需要自己的 case；其它 skill（design-doc、deslop、crapper、deep-research-engine…）是干扰项/负例 owner。
+参与**竞争**的是 `~/.workbuddy/skills/*/SKILL.md` 全部 37 个 skill（均带可读 description）。只有 `lean-*` 需要自己的 case；其它 skill（design-doc、deslop、crapper、mutator…）是干扰项/负例 owner。
 
 ## 与上游不同的两点适配
 
 1. **中文分词**：英文走上游同款流程（停用词、轻词干、别名折叠 `configs→configuration`）；CJK 按**二元组**（`c:调研`、`c:查一`）入词表，并过滤 `怎么/帮我/一下/这个/处理` 这类提问填充词。中英混写（`修复bug`）两路都切。
-2. **中英双胞胎隔离（mirror twins）**：本目录同时装了 `lean-debug`（中文描述）和 `lean-debug-en`（英文描述），语义完全相同。纯词法里，一句中文 prompt 只要带一个英文借词（`worktree`、`review`、`diff`），就会顺着共享的 ASCII 词跑进英文版导致翻盘。所以默认按 prompt 语言（CJK 字符占比 ≥ 20% 判为中）**只让同语言的那一半参与 `lean-*` 竞争**；非 `lean-*` 的 skill 两种语言都参与。`--no-mirror` 可关闭——关掉后当前目录的结果是 90% / 2 error（9 条正例被 `-en` 双胞胎抢走，例如「test first：…」把 lean-tdd 挤到 #6），这就是隔离存在的理由。
+2. **中英双胞胎隔离（mirror twins）**：本目录同时装了 `lean-debug`（中文描述）和 `lean-debug-en`（英文描述），语义完全相同。纯词法里，一句中文 prompt 只要带一个英文借词（`worktree`、`review`、`diff`），就会顺着共享的 ASCII 词跑进英文版导致翻盘。所以默认按 prompt 语言（CJK 字符占比 ≥ 20% 判为中）**只让同语言的那一半参与 `lean-*` 竞争**；非 `lean-*` 的 skill 两种语言都参与。`--no-mirror` 可关闭——关掉后当前目录的结果是 92% / 2 error（7 条正例被 `-en` 双胞胎抢走，例如「test first：…」把 lean-tdd 挤到 #6），这就是隔离存在的理由。
 
 ## case 文件格式
 
@@ -84,13 +84,9 @@ _evals/
 
 ## 当前基线（2026-12-29）
 
-- 38 skills（20 个 target）/ 20 case files / 102 正例 + 80 负例：**182/182 通过，0 error，0 warning**
-- **rank‑1 = 99/102 = 97%**，`baseline.json: min_rank1 = 97`
-- 3 条未拿 #1（都在 top‑3 内，均在 `lean-research` / `lean-research-en`）：
-  - `查一下目前主流的向量数据库怎么选型，做个 deep dive`
-  - `research 一下 PE 分位数据各家为什么算出来不一样`
-  - `deep dive into vector database pricing`
-  全部输给 `deep-research-engine`（名字里 literally 有 `deep` + `research`，词法上天然占住这两个分词）。**这是真实的目录重叠**：两个调研 skill 触发语打架。可选处置：若不用它，从 `~/.workbuddy/skills` 移除/停用；若保留，接受 lean-research 在 "deep dive" 句式上排 #2，并把它们的关注点写得更分开。case 里已用 `note` 标注。
+- 37 skills（20 个 target）/ 20 case files / 102 正例 + 80 负例：**182/182 通过，0 error，0 warning**
+- **rank‑1 = 102/102 = 100%**，`baseline.json: min_rank1 = 100`
+- 沿革：首次跑通时是 99/102 = 97%，3 条 `deep dive` 类 `lean-research` 正例（`查一下目前主流的向量数据库怎么选型，做个 deep dive`、`research 一下 PE 分位数据各家为什么算出来不一样`、`deep dive into vector database pricing`）全部输给本地安装的 `deep-research-engine`——它名字里 literally 有 `deep` + `research`，词法上天然占住这两个分词，属真实目录重叠。该 skill 随后从 `~/.workbuddy/skills` 移除（它本就在 `.gitignore` 里、不在本仓库），3 条立刻回到 #1，基线随之刷新为 100%。3 条 case 的 `note` 保留这段历史，prompt 留作回归用例。
 
 ## 本轮评测发现并已修的 description 缺口（2026-12-29）
 
