@@ -1,6 +1,6 @@
 ---
 name: lean-debug
-description: 纪律类 skill（model-invoked，遇到 bug 时自动生效）。系统化排障流程：遇到任何 bug、测试失败、构建失败、异常行为或性能回归时使用，先建反馈回路再谈修复。触发词：debug、排查、报错、修 bug、为什么挂了、failing test、性能退化。
+description: 纪律类 skill（model-invoked，遇到 bug 时自动生效）。系统化排障流程：遇到任何 bug、测试失败、构建失败、接口超时、启动失败、请求异常、异常行为或性能回归时使用，先建反馈回路再谈修复。触发词：debug、排查、报错、修 bug、为什么挂了、超时、failing test、性能退化。
 invocation: model
 ---
 
