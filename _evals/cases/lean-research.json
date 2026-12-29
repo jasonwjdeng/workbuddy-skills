@@ -1,0 +1,19 @@
+{
+  "skill_name": "lean-research",
+  "language": "zh",
+  "trigger": {
+    "positive": [
+      { "prompt": "帮我调研一下港股红利 ETF 的费率结构", "top_k": 3 },
+      { "prompt": "查一下目前主流的向量数据库怎么选型，做个 deep dive", "top_k": 3, "note": "deep-research-engine 名字里带 deep/research，词法上天然抢 deep 分词；当前只能排 #2（top-3 内）" },
+      { "prompt": "做一个行业分析：固态电池产业链上下游", "top_k": 3 },
+      { "prompt": "尽调一下这家公司的商业模式，给个证据充分的结论", "top_k": 3 },
+      { "prompt": "research 一下 PE 分位数据各家为什么算出来不一样", "top_k": 3, "note": "同上：#1 是 deep-research-engine" }
+    ],
+    "negative": [
+      { "prompt": "帮我查一下这个 bug 是哪次提交引入的", "owner": "lean-debug" },
+      { "prompt": "把这篇论文做成一份可交互的 html 报告", "owner": "selfcontained-html-report" },
+      { "prompt": "教我学一下 Kafka 的原理，从入门开始", "owner": "lean-learn" },
+      { "prompt": "帮我写这个新功能，测试先行", "owner": "lean-tdd" }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "skill_name": "lean-design",
+  "language": "zh",
+  "trigger": {
+    "positive": [
+      { "prompt": "我想加一个定时清理任务的功能，先帮我做一下设计", "top_k": 3 },
+      { "prompt": "这个模块要重构，先出个方案对齐一下再写代码", "top_k": 3 },
+      { "prompt": "帮我规划一下这个新项目，别急着动手", "top_k": 3 },
+      { "prompt": "brainstorm 一下离线同步的架构方案", "top_k": 3 },
+      { "prompt": "动手之前先做个轻量设计：这个接口要不要拆", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "按计划开始实现吧，开工", "owner": "lean-implement" },
+      { "prompt": "帮我写一份给团队评审的 Design Doc", "owner": "design-doc" },
+      { "prompt": "教我学一下 Kafka 的原理，从入门开始", "owner": "lean-learn" },
+      { "prompt": "这个接口报错了，帮我排查一下 bug", "owner": "lean-debug" }
+    ]
+  }
+}

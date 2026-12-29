@@ -1,0 +1,19 @@
+{
+  "skill_name": "lean-worktree",
+  "language": "zh",
+  "trigger": {
+    "positive": [
+      { "prompt": "帮我开个 worktree 来做这个功能，别动当前分支", "top_k": 3 },
+      { "prompt": "新建一个隔离工作区，跑通基线测试再开工", "top_k": 3 },
+      { "prompt": "在一条新分支上开始开发这个需求，先隔离一下", "top_k": 3 },
+      { "prompt": "建个 git worktree，把这次改动放到隔离环境里做", "top_k": 3 },
+      { "prompt": "开始做这个功能前先检测一下当前是不是隔离环境", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "做完了，把这个分支合并回 main 清理掉", "owner": "lean-finish" },
+      { "prompt": "提交前帮我 review 一下这次改动", "owner": "lean-review" },
+      { "prompt": "这个 bug 帮我定位一下原因", "owner": "lean-debug" },
+      { "prompt": "这个功能先帮我出个设计方案", "owner": "lean-design" }
+    ]
+  }
+}

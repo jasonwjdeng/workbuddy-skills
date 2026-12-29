@@ -1,0 +1,20 @@
+{
+  "skill_name": "lean-debug",
+  "language": "zh",
+  "trigger": {
+    "positive": [
+      { "prompt": "这个接口一调就 500，日志里只有一行 NPE，帮我排查一下", "top_k": 3 },
+      { "prompt": "跑 mvn test 挂了 3 个用例，报的错我完全看不懂，为什么挂了", "top_k": 3 },
+      { "prompt": "本地启动服务后请求一直超时，帮我查下什么原因导致的", "top_k": 3 },
+      { "prompt": "测试昨天还是绿的，今天突然失败，修一下这个 bug", "top_k": 3 },
+      { "prompt": "这段查询最近明显变慢了，性能退化，帮我定位一下", "top_k": 3 },
+      { "prompt": "构建挂了，pom 里加了个依赖后编译就报错，debug 一下", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "帮我给这个新接口写一套单元测试，先写失败测试再实现", "owner": "lean-tdd" },
+      { "prompt": "代码写完了，提交前帮我 review 一下改动", "owner": "lean-review" },
+      { "prompt": "我想加个导出功能，先帮我设计一下方案", "owner": "lean-design" },
+      { "prompt": "把这个分支合并回 main 然后删掉 worktree", "owner": "lean-finish" }
+    ]
+  }
+}

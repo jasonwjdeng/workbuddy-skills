@@ -1,0 +1,19 @@
+{
+  "skill_name": "lean-implement",
+  "language": "zh",
+  "trigger": {
+    "positive": [
+      { "prompt": "按计划实现吧，开工", "top_k": 3 },
+      { "prompt": "这份 tasks/plan.md 你直接执行，一步一步来", "top_k": 3 },
+      { "prompt": "开始开发，计划没问题，照着做", "top_k": 3 },
+      { "prompt": "implement the plan，计划在这里，开始照着实现", "top_k": 3 },
+      { "prompt": "计划已经确认了，开始执行，逐个任务做完", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "先别急着写代码，帮我设计一下这个方案", "owner": "lean-design" },
+      { "prompt": "用 agent 团队来执行这份实施计划", "owner": "lean-team" },
+      { "prompt": "这个函数报错了，帮我 debug 一下", "owner": "lean-debug" },
+      { "prompt": "提交前帮我 review 一下 diff", "owner": "lean-review" }
+    ]
+  }
+}

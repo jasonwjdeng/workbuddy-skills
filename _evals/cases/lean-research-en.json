@@ -1,0 +1,19 @@
+{
+  "skill_name": "lean-research-en",
+  "language": "en",
+  "trigger": {
+    "positive": [
+      { "prompt": "research the ETF fee structures across brokers", "top_k": 3 },
+      { "prompt": "deep dive into vector database pricing", "top_k": 3, "note": "deep-research-engine 名字里带 deep/research，词法上天然抢 deep 分词；当前只能排 #2（top-3 内）" },
+      { "prompt": "investigate the competitive landscape for AI note apps", "top_k": 3 },
+      { "prompt": "due diligence on this company's business model", "top_k": 3 },
+      { "prompt": "look into why PE percentile calculations differ between vendors", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "debug why this query got slow", "owner": "lean-debug-en" },
+      { "prompt": "teach me how vector indexes work", "owner": "lean-learn-en" },
+      { "prompt": "extract the numbers from this annual report PDF", "owner": "hk-annual-report-pdf-extract" },
+      { "prompt": "write tests for this parser first", "owner": "lean-tdd-en" }
+    ]
+  }
+}

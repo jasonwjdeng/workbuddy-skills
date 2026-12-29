@@ -1,0 +1,19 @@
+{
+  "skill_name": "lean-review",
+  "language": "zh",
+  "trigger": {
+    "positive": [
+      { "prompt": "我做完了，提交前帮我检查一下有没有问题", "top_k": 3 },
+      { "prompt": "差不多了，帮我 review 一下这次的 diff", "top_k": 3 },
+      { "prompt": "先跑一遍测试拿证据再给结论，验证一下这个改动", "top_k": 3 },
+      { "prompt": "这些改动能不能 commit 了？帮我做个提交前自查", "top_k": 3 },
+      { "prompt": "活干完了，帮我最后检查一遍有没有漏掉的", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "帮我评审一下这份团队 Design Doc，看看方案有没有漏洞", "owner": "design-doc" },
+      { "prompt": "把这个分支合并回 main，然后清理掉 worktree", "owner": "lean-finish" },
+      { "prompt": "帮我清理当前分支 diff 里 AI 生成的代码 slop", "owner": "deslop" },
+      { "prompt": "这个功能怎么做，先帮我设计一下方案", "owner": "lean-design" }
+    ]
+  }
+}

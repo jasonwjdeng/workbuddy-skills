@@ -1,0 +1,19 @@
+{
+  "skill_name": "lean-finish",
+  "language": "zh",
+  "trigger": {
+    "positive": [
+      { "prompt": "做完了，帮我把这个分支合并回 main", "top_k": 3 },
+      { "prompt": "收尾吧，推送并创建一个 PR", "top_k": 3 },
+      { "prompt": "活干完了，接下来怎么整合你给个菜单我选", "top_k": 3 },
+      { "prompt": "帮我 merge 这个分支，然后把 worktree 清理掉", "top_k": 3 },
+      { "prompt": "create PR，把这次改动的分支推上去", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "测试全挂了，帮我修一下这个失败的用例", "owner": "lean-debug" },
+      { "prompt": "提交前帮我 review 一下 diff", "owner": "lean-review" },
+      { "prompt": "给这个新功能开个隔离 worktree 再开工", "owner": "lean-worktree" },
+      { "prompt": "这个需求先帮我出个设计方案", "owner": "lean-design" }
+    ]
+  }
+}

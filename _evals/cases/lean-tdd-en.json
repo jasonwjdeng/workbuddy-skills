@@ -1,0 +1,19 @@
+{
+  "skill_name": "lean-tdd-en",
+  "language": "en",
+  "trigger": {
+    "positive": [
+      { "prompt": "implement user export as CSV, test first", "top_k": 3 },
+      { "prompt": "add a failing test for this bug, then make it pass", "top_k": 3 },
+      { "prompt": "write tests for the pricing calculator before the discount rule", "top_k": 3 },
+      { "prompt": "I want to refactor the order service, start with tests", "top_k": 3 },
+      { "prompt": "tdd: add email validation to the signup endpoint", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "the test suite is red and I don't know why, debug it", "owner": "lean-debug-en" },
+      { "prompt": "review the diff before commit, I think I'm done", "owner": "lean-review-en" },
+      { "prompt": "what architecture should this API use? plan it before coding", "owner": "lean-design-en" },
+      { "prompt": "calculate the CRAP score for this method", "owner": "crapper" }
+    ]
+  }
+}

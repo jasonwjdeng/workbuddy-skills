@@ -1,0 +1,19 @@
+{
+  "skill_name": "lean-review-en",
+  "language": "en",
+  "trigger": {
+    "positive": [
+      { "prompt": "I'm done, review my changes before commit", "top_k": 3 },
+      { "prompt": "verify everything passes and double-check the diff", "top_k": 3 },
+      { "prompt": "ready to commit? check this diff by severity", "top_k": 3 },
+      { "prompt": "almost done, give it a final verification pass", "top_k": 3 },
+      { "prompt": "before I commit, run the tests and review the change", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "write a design doc for the team review: FR, NFR, rollout and rollback", "owner": "design-doc" },
+      { "prompt": "merge the branch into main and create a PR", "owner": "lean-finish-en" },
+      { "prompt": "clean up the AI slop in this diff", "owner": "deslop" },
+      { "prompt": "design a scheduler feature before writing code", "owner": "lean-design-en" }
+    ]
+  }
+}

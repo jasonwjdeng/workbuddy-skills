@@ -1,0 +1,19 @@
+{
+  "skill_name": "lean-learn",
+  "language": "zh",
+  "trigger": {
+    "positive": [
+      { "prompt": "教我学 Rust，从入门开始", "top_k": 3 },
+      { "prompt": "我想学一下 Kubernetes operator 的原理，带我入门", "top_k": 3 },
+      { "prompt": "这本书带我读，一章一章边读边讲", "top_k": 3 },
+      { "prompt": "teach me，开个学习工作区帮我从零学 vectorbt", "top_k": 3 },
+      { "prompt": "学一门新技能：给我安排一下 Kafka 的学习路径", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "帮我调研一下 Rust 和 Go 的性能对比", "owner": "lean-research" },
+      { "prompt": "帮我实现这个用户导出功能，用 tdd 写测试驱动", "owner": "lean-tdd" },
+      { "prompt": "把这篇论文做成一份 html 报告", "owner": "selfcontained-html-report" },
+      { "prompt": "把这个分支收尾合并掉", "owner": "lean-finish" }
+    ]
+  }
+}

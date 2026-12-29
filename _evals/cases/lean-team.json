@@ -1,0 +1,19 @@
+{
+  "skill_name": "lean-team",
+  "language": "zh",
+  "trigger": {
+    "positive": [
+      { "prompt": "用 agent 团队执行这份计划", "top_k": 3 },
+      { "prompt": "开个团队来跑这个实施计划，controller 负责协调", "top_k": 3 },
+      { "prompt": "subagent 开发：按这份 plan 分派 implementer 和 reviewer", "top_k": 3 },
+      { "prompt": "SDD，用团队做这个需求，计划已经写好了", "top_k": 3 },
+      { "prompt": "这份计划让 agent team 来执行，你当 controller", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "按这份计划把功能实现出来，你自己写就行", "owner": "lean-implement" },
+      { "prompt": "这个功能先帮我设计一下方案", "owner": "lean-design" },
+      { "prompt": "这个报错帮我修一下", "owner": "lean-debug" },
+      { "prompt": "提交前帮我 review 一下这个 diff", "owner": "lean-review" }
+    ]
+  }
+}
