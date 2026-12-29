@@ -1,6 +1,6 @@
 ---
 name: lean-research
-description: 纪律类 skill（model-invoked，用户提出调研需求时自动生效）。证据优先的调研流程：后台 agent 读一手来源，产出逐条带引用、标注证据分级和可证伪条件的调研文档。触发词：调研、research、查一下、deep dive、尽职调查、行业分析。
+description: 纪律类 skill（model-invoked，用户提出调研需求时自动生效）。证据优先的调研流程：后台 agent 读一手来源，产出逐条带引用、标注证据分级、可证伪条件和明确结论的调研文档。适用行业分析、竞品对比、选型调研、尽调。触发词：调研、research、查一下、deep dive、深度研究、尽职调查、尽调、行业分析。
 invocation: model
 ---
 
