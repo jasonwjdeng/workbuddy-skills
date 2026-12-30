@@ -1,0 +1,105 @@
+# workbuddy-skills
+
+个人维护的技能（skill）集合，面向 Claude Code / Codex / OpenCode / WorkBuddy 等支持 `SKILL.md` 约定的宿主。仓库同时包含一套零依赖的技能路由评测（`_evals/`）和跨技能共享的规则源（`_shared/`）。
+
+## 目录结构
+
+```
+skills/
+├── lean-*/                 10 个个人开发流程 skill
+│   ├── SKILL.md            英文版（宿主实际加载）
+│   ├── SKILL-CN.md         中文版（人工阅读/对照，不注册为独立技能）
+│   ├── references/         英文参考文档
+│   └── references-CN/      中文参考文档
+├── crapper/  dryer/  mutator/  deslop/  design-doc/
+├── ak-output-ladder/  read-aloud-audio/  english-essay-rewrite/ ...
+├── _shared/code-craft/     跨技能共享的规则与手法步骤卡（无 SKILL.md，非技能）
+├── _evals/                 技能路由评测：case、评分器、单测、基线
+└── README-java-quality.md  Java 质量治理流程说明
+```
+
+每个技能目录以 `SKILL.md` 为入口，frontmatter 包含 `name`、`description`；lean 系列还带有 `invocation`：
+
+- `model`：模型自动触发（纪律类）
+- `user`：仅用户显式要求时启动（编排类）
+
+## 技能一览
+
+### 开发流程（lean 系列）
+
+| skill | 触发 | 用途 |
+|---|---|---|
+| `lean-design` | user | 轻量设计前置：分类、批量需求澄清、一次确认后写代码 |
+| `lean-worktree` | model | 开工前建立隔离工作区：检测 → 原生工具 → `git worktree`，跑通基线再开始 |
+| `lean-implement` | user | 按计划逐任务实现，逐任务验证，阻塞就问 |
+| `lean-team` | user | 用 agent 团队执行计划：主会话作 controller，按 S/M/L 派遣 implementer / reviewer |
+| `lean-tdd` | model | 测试驱动开发：先写失败测试，再写最小实现 |
+| `lean-debug` | model | 系统化排障：先构建能变红的反馈回路，再定位根因 |
+| `lean-review` | model | 完成前验证与提交前评审：先跑验证拿证据，再按严重度评审 diff |
+| `lean-finish` | model | 分支收尾：验证测试、检测环境、确认基分支、整合与清理 |
+| `lean-research` | model | 证据优先调研：逐条引用、证据分级、可证伪条件 |
+| `lean-learn` | user | 有状态教学工作区：摸底、最近发展区、苏格拉底式检验、间隔复习 |
+
+典型链路：`lean-design → lean-worktree → lean-tdd → lean-review → lean-finish`；需要多人协作时可用 `lean-team` 执行计划。
+
+### 代码质量与设计
+
+| skill | 用途 |
+|---|---|
+| `crapper` | 计算 Java/Python 方法 CRAP 分数（圈复杂度 × 覆盖率风险） |
+| `dryer` | 重复代码检测与治理（jscpd 三遍扫描 + Rule of Three 闸门） |
+| `mutator` | 变异测试验证测试有效性（Java 用 PIT，其他用隔离副本 guard） |
+| `deslop` | 清理 diff 中 AI 生成的代码 slop（旁白注释、死代码、过度包装等） |
+| `design-doc` | 面向团队评审的轻量 Design Doc 编写与评审 |
+
+治理链示例见 `README-java-quality.md`：`lean-tdd → [deslop → mutator → dryer → crapper] → lean-review → lean-finish`。
+
+### 效率与工具
+
+| skill | 用途 |
+|---|---|
+| `ak-output-ladder` | 把主题升级为可理解介质：受控语言 → SVG 图表 → 交互网页 → 讲解视频 |
+| `read-aloud-audio` | 用 macOS 语音合成把文本/Markdown 转成朗读音频（m4a） |
+| `english-essay-rewrite` | 英语写作批改与正式/口语双版本改写 |
+| `english-speaking-coach` | 英语朗读录音评分、纠音与跟读建议 |
+| `x-tweet-fetcher` | 免登录抓取 X/Twitter 推文逐字原文、引用帖、互动数据与原图 |
+| `yuque-lakebook-parse` | 解析语雀 `.lakebook` 导出文件为 Markdown/CSV |
+
+## 安装与使用
+
+把仓库放到宿主的 skills 目录（本机约定为 `~/.workbuddy/skills`）：
+
+```bash
+git clone git@github.com:jasonwjdeng/workbuddy-skills.git ~/.workbuddy/skills
+```
+
+部分共享文档使用 `~/.workbuddy/skills/_shared/...` 绝对路径引用；若 clone 到其他位置，请按实际路径替换，或用软链接挂载到该位置。宿主只会加载包含 `SKILL.md` 的目录，`_shared/`、`_evals/` 等非技能目录会被忽略。
+
+## 评测
+
+`_evals/` 提供确定性的技能路由评测，检查：
+
+- 每个 `lean-*` skill 是否有对应 case
+- 正例 prompt 是否让目标 skill 排进 top_k（rank-1 率受 `baseline.json` 棘轮约束）
+- 负例 prompt 是否被声明的 owner 压过
+- 不同 skill 的 description 是否存在近似重复
+
+```bash
+node _evals/run-evals.js              # 跑全量评测
+node _evals/run-evals.js --verbose    # 查看每个 skill 的通过情况
+node _evals/run-evals.js --explain "review my diff before commit"
+node _evals/run-evals.js --update-baseline
+node --test _evals/test/run-evals.test.js
+```
+
+当前基线：10 个 target、10 个 case，50 正例 + 40 负例共 90/90 通过，rank-1 100%。评测细节见 [`_evals/README.md`](_evals/README.md)。
+
+> 注意：中文版 `SKILL-CN.md` 不会被宿主注册，也不参与当前评测；评测只加载英文 `SKILL.md`。
+
+## 共享规则源
+
+`_shared/code-craft/` 存放跨技能复用的规则与手法卡：
+
+- `refactor-micro-steps.md`：重构手法微步骤卡（供 `lean-tdd`、`crapper` 等读取）
+- `python-notes.md`：Python 项目重构与测试红线
+- `README.md`：三本经典（Clean Code / 重构 / PPP）的冲突裁决与落点索引
