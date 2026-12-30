@@ -1,17 +1,17 @@
-# Java / Spring Boot 测试参考
+# Java / Spring Boot test reference
 
-> lean-tdd 的技术栈补充。仅在检测到 Java/Spring 项目时加载。
+> lean-tdd stack supplement. Load only when a Java/Spring project is detected.
 
-## 检测标记
+## Detection markers
 
-`pom.xml` / `build.gradle(.kts)` / `src/main/java` 存在 → 本参考生效。
+`pom.xml` / `build.gradle(.kts)` / `src/main/java` present → this reference applies.
 
-## 测试分层与命名（遵循项目 AGENTS.md 优先）
+## Test layering and naming (project AGENTS.md wins)
 
-- 每模块一个测试文件：`*ServiceTest`（单元，mock 外部服务）、`*IntegrationTest`（集成）
-- 单元测试不用 Spring 上下文（纯 JUnit 5 + Mockito）；需要上下文时用**切片**而不是 `@SpringBootTest` 全量：`@WebMvcTest` / `@DataJpaTest` / `@JsonTest`
+- One test file per module: `*ServiceTest` (unit, external services mocked), `*IntegrationTest` (integration)
+- Unit tests run without the Spring context (plain JUnit 5 + Mockito); when context is needed, use **slices**, not full `@SpringBootTest`: `@WebMvcTest` / `@DataJpaTest` / `@JsonTest`
 
-## RED 的写法
+## Writing the RED test
 
 ```java
 @Test
@@ -25,36 +25,36 @@ void rejectsDuplicateNamespace() {
 }
 ```
 
-- 断言库用 AssertJ，不用 JUnit 原生 assertEquals 链
-- 构造器注入直接 `new`，不为了测试引字段注入
+- AssertJ for assertions, not chained JUnit assertEquals
+- Constructor injection — `new` directly; never introduce field injection for testability
 
-## 常见坑（看红/看绿时重点怀疑）
+## Common traps (prime suspects when watching red/green)
 
-| 症状 | 根因方向 |
-|------|----------|
-| 测试一写就绿 | 在测已有行为；或切片注解带进了真实 bean 而你想测的正是它（纯重构的表征测试先绿属正常，见 SKILL.md 豁免） |
-| 上下文启动 30s+ | 用了 `@SpringBootTest` 全量；换切片 |
-| 集成测试 flaky | 数据库没隔离：Testcontainers 每类一个容器 + 每方法清表，别共享脏状态 |
-| mock 没生效 | `@MockBean`（上下文内）vs `Mockito.mock()`（纯单元）用混 |
-| JPA 相关断言失败 | `equals/hashCode` 没按业务键实现；懒加载在事务外触发 |
+| Symptom | Likely root cause |
+|---------|-------------------|
+| Test green on first write | Testing existing behavior; or the slice brought in the real bean you meant to test (expected for characterization tests in a pure refactor — see SKILL.md exemption) |
+| Context takes 30s+ to boot | Full `@SpringBootTest`; switch to a slice |
+| Flaky integration tests | No DB isolation: one Testcontainers container per class + per-method cleanup; never shared dirty state |
+| Mock not applying | `@MockBean` (inside context) vs `Mockito.mock()` (plain unit) mixed up |
+| JPA assertion failures | `equals/hashCode` not on the business key; lazy loading triggered outside a transaction |
 
-## 数据库与迁移
+## Database and migrations
 
-- Repository 层用 `@DataJpaTest` + Testcontainers PostgreSQL（不用 H2，方言差异会撒谎）
-- Flyway 迁移脚本要有集成测试：空库 migrate → 断言关键表/约束存在
-- 事务边界测试：默认每个测试方法回滚；要测"提交后可见"的行为时显式 `@Commit` 并清理
+- Repository layer: `@DataJpaTest` + Testcontainers PostgreSQL (not H2 — dialect differences lie)
+- Flyway migrations need an integration test: migrate an empty DB → assert key tables/constraints exist
+- Transaction boundaries: tests roll back by default; for "visible after commit" behavior use explicit `@Commit` and clean up
 
-## 数值与精度
+## Numbers and precision
 
-- 金额/配额用 `BigDecimal`，断言用 `isEqualByComparingTo`（忽略 scale）
-- 时间相关测试注入 `Clock`，禁止 `LocalDateTime.now()` 散落代码中
+- Money/quotas in `BigDecimal`; assert with `isEqualByComparingTo` (ignores scale)
+- Inject a `Clock` for time-dependent tests; no scattered `LocalDateTime.now()`
 
-## Clean Code 编码写法（GREEN 最小实现与 REFACTOR 阶段遵循）
+## Clean Code coding rules (apply during GREEN minimal implementation and REFACTOR)
 
-> 项目 AGENTS.md 与所在包既有风格优先；这些规则约束**本次新写/新改的代码**，不要求顺手重命名存量代码。
+> Project AGENTS.md and surrounding package conventions win. These constrain **code you write/change now** — never rename untouched legacy code as a drive-by.
 
-- **命名**：揭示意图、可发音可搜索；不用 `temp`/`data`/`info`/`obj` 当正式名，不用误导后缀（非 List 不叫 `xxxList`）。同一概念选定一个动词统一用（`get`/`find`/`create` 按语义区分固定），不混用同义词；类名用名词、方法名用动词，包内已有统一 `I` 前缀或 `Manager` 惯例则入乡随俗不强改。
-- **参数**：内部方法禁新增 `boolean flag` 行为开关（拆成两个意图明确的方法）；参数 >4 且总是一起出现（数据泥团）时才封装不可变 `record` 参数对象；参数本来就取自同一对象时优先保持对象完整（传对象本身，但不过度暴露敏感字段或 JPA 关联）。
-- **CQS 与副作用**：命令与查询分离——改状态的方法不返回业务状态值，查询方法不改外部可见状态（含偷偷写库）；卫语句提前处理边界与非法入参，不让正常主线埋在 3 层以上缩进里。
-- **返回值与 null**：集合查询返回空集合（如 `List.of()`）而不是 `null`（框架 Mapper 契约除外）；不直接 `return this.internalList` 暴露内部可变集合，也不随意对下游可能修改的返回值改用不可变 `Stream.toList()` 而不核对调用方；领域内部不为 `null` 写重复兜底链，用显式 Optional 或边界处一次校验。
-- **异常**：不空吞异常、不无信息 `throw new RuntimeException(e)` 重包；抛出时带操作上下文与关键标识（如订单 ID/namespace）；受检/非受检选择服从项目既有规范，不强行一刀切。
+- **Naming**: reveal intent, pronounceable and searchable; no `temp`/`data`/`info`/`obj` formal names, no misleading suffixes (`xxxList` for non-Lists). Pick one verb per concept (`get`/`find`/`create` by distinct semantics) and use it consistently; class names as nouns, method names as verbs. Follow package-local `I` prefix / `Manager` conventions if already consistent.
+- **Parameters**: no new `boolean flag` switches on internal methods (split into two clearly named methods); wrap parameter clumps (>4 params that always travel together) in an immutable `record` parameter object only when truly cohesive; prefer preserving whole objects over extracting 3–4 fields (without exposing sensitive fields or JPA associations).
+- **CQS and side effects**: separate commands from queries — state mutators don't return business status values, queries don't mutate visible state (including hidden DB writes). Use guard clauses for edge/invalid inputs so the main flow doesn't nest 3+ levels deep.
+- **Return values and null**: return empty collections (`List.of()`) rather than `null` for collection queries (framework mapper contracts excepted); don't `return this.internalList` raw; check callers before switching to immutable `Stream.toList()` when downstream mutates results. Prefer explicit `Optional` or single boundary validation over repeated internal null chains.
+- **Exceptions**: never swallow exceptions silently or rewrap as information-free `new RuntimeException(e)`; include operation context and key identifiers (order ID, namespace) in messages. Checked vs unchecked follows project convention.

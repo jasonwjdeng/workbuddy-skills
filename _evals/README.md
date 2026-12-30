@@ -32,7 +32,7 @@ _evals/
 │   ├── frontmatter.js      SKILL.md frontmatter 读取（引号/冒号/块标量/CRLF）
 │   ├── tokenizer.js        英文词干化 + 中文二元组分词 + TF‑IDF 排序 + 语言判定
 │   └── evaluate.js         纯逻辑：覆盖检查、正/负例、碰撞检测、rank-1 下限
-├── cases/<skill>.json      20 个 lean-* 各一份（10 中文 + 10 英文）
+├── cases/<skill>.json      10 个 lean-* 各一份
 └── test/run-evals.test.js  node:test 单元/冒烟测试
 ```
 
@@ -46,25 +46,25 @@ _evals/
 | 碰撞 | 目录内任意两两 description 余弦 ≥ 0.75 报错，≥ 0.50 警告 |
 | 棘轮 | rank‑1 率低于 `baseline.json` 的 `min_rank1` 报错 |
 
-参与**竞争**的是 `~/.workbuddy/skills/*/SKILL.md` 全部 37 个 skill（均带可读 description）。只有 `lean-*` 需要自己的 case；其它 skill（design-doc、deslop、crapper、mutator…）是干扰项/负例 owner。
+参与**竞争**的是 `~/.workbuddy/skills/*/SKILL.md` 全部 27 个 skill（均带可读 description）。只有 `lean-*` 需要自己的 case；其它 skill（design-doc、deslop、crapper、mutator…）是干扰项/负例 owner。
 
 ## 与上游不同的两点适配
 
 1. **中文分词**：英文走上游同款流程（停用词、轻词干、别名折叠 `configs→configuration`）；CJK 按**二元组**（`c:调研`、`c:查一`）入词表，并过滤 `怎么/帮我/一下/这个/处理` 这类提问填充词。中英混写（`修复bug`）两路都切。
-2. **中英双胞胎隔离（mirror twins）**：本目录同时装了 `lean-debug`（中文描述）和 `lean-debug-en`（英文描述），语义完全相同。纯词法里，一句中文 prompt 只要带一个英文借词（`worktree`、`review`、`diff`），就会顺着共享的 ASCII 词跑进英文版导致翻盘。所以默认按 prompt 语言（CJK 字符占比 ≥ 20% 判为中）**只让同语言的那一半参与 `lean-*` 竞争**；非 `lean-*` 的 skill 两种语言都参与。`--no-mirror` 可关闭——关掉后当前目录的结果是 92% / 2 error（7 条正例被 `-en` 双胞胎抢走，例如「test first：…」把 lean-tdd 挤到 #6），这就是隔离存在的理由。
+2. **中英双胞胎隔离（mirror twins，历史选项）**：早期目录曾同时安装 `lean-debug-CN`（中文描述）和 `lean-debug`（英文描述）两个独立 skill，纯词法下中文 prompt 带英文借词会误触发英文版，因此默认按 prompt 语言（CJK 字符占比 ≥ 20% 判为中）只让同语言的一半参与 `lean-*` 竞争。现在中英文已合并到同一 skill 目录（中文版为 `SKILL-CN.md`，不注册为独立技能），当前目录只剩英文 `SKILL.md` 参与竞争，该隔离对本目录已无实际影响；`--no-mirror` 与相关单元测试保留，供备份或重新引入双胞胎目录时使用。
 
 ## case 文件格式
 
 ```json
 {
   "skill_name": "lean-review",
-  "language": "zh",
+  "language": "en",
   "trigger": {
     "positive": [
-      { "prompt": "我做完了，提交前帮我检查一下有没有问题", "top_k": 3 }
+      { "prompt": "I'm done, review my changes before commit", "top_k": 3 }
     ],
     "negative": [
-      { "prompt": "帮我评审一下这份团队 Design Doc，看看方案有没有漏洞", "owner": "design-doc" }
+      { "prompt": "write a design doc for the team review: FR, NFR, rollout and rollback", "owner": "design-doc" }
     ]
   }
 }
@@ -82,27 +82,28 @@ _evals/
 4. 改完重跑；率掉了就 `--update-baseline` 显式接受新基线（`--force` 才允许带 error 写基线）。
 5. 描述是跨 agent 共享的：`~/.agents/skills`、`~/.copilot/skills` 是软链，改 `~/.workbuddy/skills/<name>/SKILL.md` 即同步生效。
 
-## 当前基线（2026-12-29）
+## 当前基线（2026-12-30）
 
-- 37 skills（20 个 target）/ 20 case files / 102 正例 + 80 负例：**182/182 通过，0 error，0 warning**
-- **rank‑1 = 102/102 = 100%**，`baseline.json: min_rank1 = 100`
-- 沿革：首次跑通时是 99/102 = 97%，3 条 `deep dive` 类 `lean-research` 正例（`查一下目前主流的向量数据库怎么选型，做个 deep dive`、`research 一下 PE 分位数据各家为什么算出来不一样`、`deep dive into vector database pricing`）全部输给本地安装的 `deep-research-engine`——它名字里 literally 有 `deep` + `research`，词法上天然占住这两个分词，属真实目录重叠。该 skill 随后从 `~/.workbuddy/skills` 移除（它本就在 `.gitignore` 里、不在本仓库），3 条立刻回到 #1，基线随之刷新为 100%。3 条 case 的 `note` 保留这段历史，prompt 留作回归用例。
+- 中英文合并后：27 skills（10 个 target）/ 10 case files / 50 正例 + 40 负例：**90/90 通过，0 error，0 warning**
+- **rank‑1 = 50/50 = 100%**，`baseline.json: min_rank1 = 100`
+- 中文案例随合并移除；中文版内容保留在各 skill 的 `SKILL-CN.md`（不注册为独立技能，不参与触发评测）
+- 沿革：首次跑通时是 99/102 = 97%，3 条 `deep dive` 类 `lean-research-CN` 正例（`查一下目前主流的向量数据库怎么选型，做个 deep dive`、`research 一下 PE 分位数据各家为什么算出来不一样`、`deep dive into vector database pricing`）全部输给本地安装的 `deep-research-engine`——它名字里 literally 有 `deep` + `research`，词法上天然占住这两个分词，属真实目录重叠。该 skill 随后从 `~/.workbuddy/skills` 移除（它本就在 `.gitignore` 里、不在本仓库），3 条立刻回到 #1，基线随之刷新为 100%。3 条 case 的 `note` 保留这段历史，prompt 留作回归用例。
 
-## 本轮评测发现并已修的 description 缺口（2026-12-29）
+## 本轮评测发现并已修的 description 缺口（2026-12-29，中文版现已合并为 `SKILL-CN.md`）
 
 备份在 `~/.workbuddy/skills-backup/20261229-evals/`（4 个整目录 + `lean-design.description.orig.txt` 原文行）。只动了 description，正文未改：
 
 | skill | 发现 | 改动 |
 |---|---|---|
-| `lean-debug` | 「接口超时 / 启动失败」类 prompt 零命中（描述只有「测试失败、构建失败」） | 场景加「接口超时、启动失败、请求异常」，触发词加「超时」 |
-| `lean-tdd` | 「test first：…」零命中（英文版有 `test first`，中文版没有） | 中文触发词补 `test first` |
-| `lean-research` | 「尽调」「结论」「选型」对不上（描述是「尽职调查」，二元组切不出「尽调」）；"deep dive/选型" 输给 deep-research-engine | 加「明确结论」「适用行业分析、竞品对比、选型调研、尽调」及触发词「尽调、深度研究」 |
-| `lean-research-en` | "competitive landscape" 被 deslop 的 `AI` 抢；"vendor" 对不上 | 加 "structured research report"、"industry analysis, competitive landscape, vendor comparison, market and company research" |
-| `lean-design` | 「需求」类 prompt 输给 design-doc（其描述高密度出现「需求/方案」） | 「批量澄清」→「批量需求澄清」 |
+| `lean-debug`（中文版） | 「接口超时 / 启动失败」类 prompt 零命中（描述只有「测试失败、构建失败」） | 场景加「接口超时、启动失败、请求异常」，触发词加「超时」 |
+| `lean-tdd`（中文版） | 「test first：…」零命中（英文版有 `test first`，中文版没有） | 中文触发词补 `test first` |
+| `lean-research`（中文版） | 「尽调」「结论」「选型」对不上（描述是「尽职调查」，二元组切不出「尽调」）；"deep dive/选型" 输给 deep-research-engine | 加「明确结论」「适用行业分析、竞品对比、选型调研、尽调」及触发词「尽调、深度研究」 |
+| `lean-research` | "competitive landscape" 被 deslop 的 `AI` 抢；"vendor" 对不上 | 加 "structured research report"、"industry analysis, competitive landscape, vendor comparison, market and company research" |
+| `lean-design`（中文版） | 「需求」类 prompt 输给 design-doc（其描述高密度出现「需求/方案」） | 「批量澄清」→「批量需求澄清」 |
 
 ## 局限
 
 - 纯词法，判不了同义改写（「跑不通」≈「报错」）和否定（「不用团队」）；同义改写多的 prompt 会失真，因此 case 尽量覆盖「触发词直说」和「自然口语」两类句式，失分时先看 `--explain`。
 - Tier‑3 行为评测（headless agent 实跑 + 判分）未搬：成本是 token 且依赖具体宿主 CLI。本目录只做确定性 Tier‑1（schema/覆盖，内嵌在 evaluate 里）和 Tier‑2。
-- `-en` 与中文版是镜像；跨语言的问题（中文 prompt 是否会误触发英文版）不由本评测负责。
+- 中英文内容已合并到同一 skill 目录，但只有英文 `SKILL.md` 注册为技能；中文 prompt 的触发评测不在本套件范围内。
 - 只对 `lean-*` 要求覆盖；其它 skill 只作为竞争者参与，不代表它们没有描述问题。

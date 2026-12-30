@@ -1,61 +1,61 @@
 ---
 name: lean-research
-description: 纪律类 skill（model-invoked，用户提出调研需求时自动生效）。证据优先的调研流程：后台 agent 读一手来源，产出逐条带引用、标注证据分级、可证伪条件和明确结论的调研文档。适用行业分析、竞品对比、选型调研、尽调。触发词：调研、research、查一下、deep dive、深度研究、尽职调查、尽调、行业分析。
+description: Discipline skill (model-invoked — applies when the user asks for research). Evidence-first research workflow — a background agent reads primary sources and the main session synthesizes a structured research report with per-claim citations, evidence grading, and falsifiability conditions. Use for industry analysis, competitive landscape, vendor comparison, market and company research. Triggers: research, investigate, deep dive, due diligence, industry analysis, look into this.
 invocation: model
 ---
 
-# Lean Research — 证据优先调研
+# Lean Research — Evidence-First Research
 
-**铁律：每个论断都回溯到拥有它的源头。二手转述不是证据，只是线索。**
+**Iron law: every claim traces back to the source that owns it. A secondhand write-up is a lead, not evidence.**
 
-## 第 0 步：锁定问题（轻量，不做全套拷问）
+## Step 0: Frame the question (lightweight — no full interrogation)
 
-把需求变成一个**可回答、有边界**的调研问题。只在两种情况下问用户（最多一轮）：问题有多种合理解读；边界决定结论（时间范围、市场、口径）。其余自己定并写入"搜索边界"附录。
+Turn the request into an **answerable, bounded** research question. Ask the user at most one round, and only when: the question has multiple legitimate readings, or the boundary decides the answer (time range, market, definitions). Everything else you decide yourself and record in the "search boundaries" appendix.
 
-## 第 1 步：后台调研（派 subagent，用户继续干活）
+## Step 1: Background research (dispatch a subagent; the user keeps working)
 
-派后台 agent 执行阅读，主会话只做综合。调研 agent 的任务契约：
+A background agent does the reading; the main session only synthesizes. The agent's contract:
 
-1. **一手来源优先**：官方文档、源码、监管文件、财报原文、API 文档、原始论文。二手文章只用来发现一手来源，不作为引用
-2. **多种措辞搜索**，不只第一个显而易见的关键词；覆盖到"再搜也不改变结论"为止
-3. 记录**搜索边界**：查了哪些源、时间范围、排除了什么、为什么
-4. 原始笔记写入临时文件（含每条来源的 URL 和关键摘录），**不要把全文粘回主会话**
+1. **Primary sources first**: official docs, source code, regulatory filings, financial statements, API docs, original papers. Secondhand articles are used only to *find* primary sources, never cited
+2. **Search with multiple phrasings**, not just the first obvious keyword; stop when further searching stops changing conclusions
+3. Record **search boundaries**: which sources, what date range, what was excluded and why
+4. Write raw notes to a temp file (URL + key excerpts per source) — **never paste full text back into the main session**
 
-## 第 2 步：证据分级与引用循环检测（主会话）
+## Step 2: Evidence grading and citation-circle detection (main session)
 
-对每条关键论断标注分级：
+Grade every key claim:
 
-| 分级 | 含义 | 权重 |
-|------|------|------|
-| **[一手]** | 源头本身（文档/财报/法规/代码） | 可引用 |
-| **[二手]** | 有编辑把关的转述（权威媒体/官方博客） | 可用，需注明 |
-| **[观点]** | 个人博客/社媒/评论 | 只作情绪参考，不作事实依据 |
+| Grade | Meaning | Weight |
+|-------|---------|--------|
+| **[Primary]** | The source itself (docs / filings / regulations / code) | Citable |
+| **[Secondary]** | Edited reporting (reputable press / official blogs) | Usable, must be labeled |
+| **[Opinion]** | Personal blogs / social media / commentary | Sentiment only, never factual basis |
 
-**引用循环检测**：N 个来源说同一件事，先查是否追溯到同一源头——是，则仍只算**一条**证据，并在文中明说。
+**Citation-circle check**: when N sources say the same thing, trace whether they share one origin — if so, they count as **one** piece of evidence, and say so in the text.
 
-## 第 3 步：综合成文
+## Step 3: Synthesize
 
-单文件交付（Markdown 笔记；用户要报告则 HTML）。结构固定：
+Single-file deliverable (Markdown notes; HTML when the user wants a report). Fixed structure:
 
-1. **结论前置**（3-5 条，每条带证据分级角标）
-2. **证据表**：论断 | 分级 | 来源（逐条挂链接）
-3. **矛盾与不确定性**：冲突证据并列呈现，不掩盖；证据薄就明说"薄"
-4. **可证伪条件**：每条核心结论标注"什么证据出现会推翻它"
-5. **附录：搜索边界**（查了什么、时间范围、排除项）——让覆盖范围可审计
+1. **Conclusions first** (3-5 items, each with an evidence-grade marker)
+2. **Evidence table**: claim | grade | source (link per row)
+3. **Conflicts and uncertainty**: present conflicting evidence side by side — never bury it; if evidence is thin, say "thin"
+4. **Falsifiability**: each core conclusion states what evidence would overturn it
+5. **Appendix: search boundaries** (what was searched, date range, exclusions) — coverage must be auditable
 
-**报告模式**（equity/FX/行业覆盖类）：在用户偏好时启用——表格 + 嵌入图表 + 乐观/中性/悲观情景 + 显式假设。
+**Report mode** (equity/FX/industry coverage): when the user prefers it — tables + embedded charts + bull/base/bear scenarios + explicit assumptions.
 
-## 存放
+## Filing
 
-按目标项目既有约定。wiki 项目：源件入 `raw/`（只读），笔记入 `wiki/<分类>/`，更新 index.md 和 log.md。无约定时说明存放位置。
+Follow the target project's conventions. In the wiki project: sources go to `raw/` (read-only), notes to `wiki/<category>/`, and update index.md and log.md. Without a convention, state where you put it.
 
 ## Red Flags
 
-| 念头 | 现实 |
-|------|------|
-| "官网太长，看个二手总结就行" | 二手只用来找一手。引用必须落在源头 |
-| "三个来源都这么说" | 先查引用循环。同一源头的三次转述 = 一条证据 |
-| "结论加'可能/或许'就不用验证了" | 模糊措辞不是免责。标注证据分级 |
-| "网上搜不到就按经验写" | 参数化知识不可信。查不到就明说"未找到一手来源" |
-| "把所有材料读完再动笔" | 覆盖到边际收益递减即停，边界写进附录 |
-| "矛盾证据挑有利的说" | 并列呈现。掩盖矛盾的调研是宣传 |
+| Thought | Reality |
+|---------|---------|
+| "Official docs are long — a summary blog will do" | Secondhand is for finding primary sources. Citations land on the origin |
+| "Three sources all say it" | Check for a citation circle first. Three retellings of one source = one piece of evidence |
+| "Hedging with 'maybe' means I don't need to verify" | Vague wording is not a waiver. Grade the evidence |
+| "Nothing online — I'll write from experience" | Parametric knowledge is untrusted. Not found means write "no primary source found" |
+| "Read everything before writing anything" | Stop at diminishing returns; record the boundary in the appendix |
+| "Cherry-pick the convenient side of conflicting evidence" | Present both sides. Research that hides conflict is advocacy |

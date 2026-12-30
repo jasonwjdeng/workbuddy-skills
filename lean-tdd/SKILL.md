@@ -1,104 +1,104 @@
 ---
 name: lean-tdd
-description: 纪律类 skill（model-invoked，任务匹配时自动生效）。测试驱动开发流程：实现任何功能、修复 bug、重构或行为变更时使用，写实现代码之前先写失败测试。触发词：tdd、test first、写测试、测试先行、实现功能、重构。
+description: Discipline skill (model-invoked — applies automatically when the task fits). Test-driven development workflow: use when implementing any feature, fixing a bug, refactoring, or changing behavior — write a failing test before production code. Triggers: tdd, write tests, test first, implement, refactor.
 invocation: model
 ---
 
-# Lean TDD — 先红，后绿
+# Lean TDD — Red First, Then Green
 
-## 调用层级
+## Invocation tier
 
-本 skill 是**纪律类（model-invoked）**：任务匹配时自动生效，无需用户点名。不主动启动编排类 skill（lean-design / lean-implement）——发现需要设计决策的问题（如需求不清、方向分叉）时，报告给用户，由用户决定是否进入设计流程。
+This is a **discipline skill (model-invoked)**: it applies automatically when the task fits — no explicit user request needed. It never launches orchestration skills (lean-design / lean-implement) on its own — when it finds a problem that needs a design decision (unclear requirements, forking approaches), it reports to the user and lets them decide whether to enter the design flow.
 
-**铁律：没有先失败的测试，就不写生产代码。** 已经写了？删掉，重来——不留"参考"、不"改写"、不看它。删掉就是删掉。
+**Iron law: no production code without a failing test first.** Already wrote code? Delete it and start over — do not keep it "as reference", do not "adapt" it, do not look at it. Delete means delete.
 
-## 技术栈检测（开工前，一次性）
+## Stack detection (once, before starting)
 
-扫描项目根目录的栈标记：`pom.xml`/`build.gradle` → Java，读 `references/java-spring-boot.md`；`pyproject.toml`/`requirements.txt`/`setup.py`/`pytest.ini` → Python，**先读 `references/python-general.md`**，若依赖含 vectorbt/pypfopt/akshare/baostock 等量化包则**再叠加读** `python-quant.md`。读取后应用其中的约定。未命中任何栈 → 跳过本步，只用通用规则。**项目的 AGENTS.md 约定优先级高于栈参考。**
+Scan project root for stack markers: `pom.xml`/`build.gradle` → Java, read `references/java-spring-boot.md`; `pyproject.toml`/`requirements.txt`/`setup.py`/`pytest.ini` → Python, **read `references/python-general.md` first**, and if dependencies include quant packages (vectorbt/pypfopt/akshare/baostock, etc.) **also read `python-quant.md`**. Apply the loaded conventions. No marker matched → skip this step and use the generic rules only. **The project's AGENTS.md conventions take precedence over stack references.**
 
-## 循环
+## The cycle
 
 ```
-RED（写失败测试）→ 看红 → GREEN（最小实现）→ 看绿 → REFACTOR（保持绿）→ 下一个
+RED (failing test) → watch it fail → GREEN (minimal code) → watch it pass → REFACTOR (stay green) → next
 ```
 
-### RED — 写失败测试
+### RED — write the failing test
 
-一次一个行为，命名说清意图，尽量用真实代码（mock 只在外部副作用不可避免时用）。先写断言再写其余。
+One behavior at a time, a name that states intent, real code wherever possible (mocks only when external side effects are unavoidable). Write the assertion first.
 
-### 看红（必做，不许跳）
+### Watch it fail (mandatory, never skip)
 
-跑这个测试，确认：
+Run the test and confirm:
 
-- 它是 **fail**（断言失败），不是 error（写错了）
-- 失败原因正是"功能还不存在"，不是笔误
-- **一写就绿？** 说明在测已有行为——改测试（例外：不改业务行为的纯结构重构补表征测试，走下方「表征测试循环」）
+- It **fails** (assertion failure), not errors (broken test)
+- It fails because the feature is missing, not a typo
+- **Passes immediately?** You're testing existing behavior — fix the test (exception: characterization tests added for a pure, behavior-preserving refactor follow the Characterization Test Loop below)
 
-### GREEN — 最小实现
+### GREEN — minimal code
 
-写恰好让测试通过的最简代码。不顺手加功能、不顺手重构、不做"顺便优化"（YAGNI）。
+Write the simplest code that makes the test pass. No extra features, no drive-by refactors, no "improvements" (YAGNI).
 
-### 看绿（必做）
+### Watch it pass (mandatory)
 
-本测试过 + 其他测试不挂 + 输出干净（无 error/warning）。别的测试挂了，立刻修。
+The test passes + every other test still passes + pristine output (no errors, no warnings). If another test breaks, fix it now.
 
-### REFACTOR — 只在绿了之后
+### REFACTOR — only after green
 
-戴**重构帽**：只改结构、不加行为，保持全绿，然后进入下一个 RED。遵守 Clean Code × Fowler 裁决：
+Wear the **refactoring hat**: change structure only, add no behavior, keep everything green, then move to the next RED. Clean Code × Fowler rules apply:
 
-- **按意图与抽象层提炼，不按行数硬拆**：抽出的 helper 必须能起独立业务意图的名字、与调用处处于同一抽象层级（Stepdown）。抽完只剩一两行转发包装、跳转比逻辑还多的，内联合回去（防 Lazy Element 碎函数）。
-- **变量与条件小步变换**：局部变量只赋值一次且初始化无副作用时才「以查询取代临时变量」（含 DB/RPC 查询或计数自增的表达式禁止替换，会把 1 次查询变 N 次）；嵌套条件每次只提一个卫语句到顶部，跑绿再提下一个，保持 `&&`/`||` 短路顺序。
-- **消重看变更原因**：只合并「改 A 的 bug 时 B 也必须同样改」的同一知识；巧合相似允许保留。跨文件/多类成片克隆交 `dryer`，不在 REFACTOR 阶段顺手跨类提取，也不为消重新造 `boolean` 开关参数。
-- **签名默认冻结**：优先用语义级改名/提取。去 `boolean` 标记参数直接拆只对 `private` 内部方法做；公开方法签名、DTO/JSON 字段名默认不改，确需调整须保留旧签名重载过渡并经用户确认。`@Transactional`/`@Async` 逻辑禁止改成 `this.` 自调用提炼（代理失效）。完整微步卡按需读 `~/.workbuddy/skills/_shared/code-craft/refactor-micro-steps.md` 对应小节。
+- **Extract by intent and abstraction level, not by line count**: a helper must have an independent business-intent name and sit at the same abstraction level as its call site (Stepdown). If it ends up a 1–2 line forwarding wrapper that adds indirection, inline it back (no Lazy Elements).
+- **Small steps for variables and conditionals**: only apply Replace Temp with Query when the local variable is assigned once and the initializer is side-effect free (never on DB/RPC queries or counter mutations — that turns 1 query into N). Hoist one guard clause at a time, run tests green before the next, and preserve `&&`/`||` short-circuit order.
+- **Deduplicate by reason to change**: merge only shared knowledge ("if A's bug is fixed, B must get the exact same fix"); allow coincidental similarity. Hand off cross-file/multi-class clones to `dryer`; never extract across classes as a drive-by in REFACTOR or add `boolean` flag parameters just to merge code.
+- **Freeze signatures by default**: prefer semantic rename/extract. Removing `boolean` flag parameters directly applies only to `private` methods; public signatures and DTO/JSON field names stay unchanged unless migrated via an old-signature overload (confirmed with the user). Never turn `@Transactional`/`@Async` logic into `this.` self-invocation (proxy bypass). For detailed micro-steps read the matching section of `~/.workbuddy/skills/_shared/code-craft/refactor-micro-steps.md` on demand.
 
-## 好测试三原则
+## Good-test principles
 
-| 原则 | 好 | 坏 |
-|------|----|----|
-| 单一 | 一个行为 | 名字里有 "and" —— 拆开 |
-| 清晰 | 名字描述行为 | `test('test1')` |
-| 断言真实行为 | 断言被测代码的输出 | 断言 mock 被调了几次 |
+| Principle | Good | Bad |
+|-----------|------|-----|
+| Minimal | One behavior | "and" in the name — split it |
+| Clear | Name describes behavior | `test('test1')` |
+| Real behavior | Assert the code's output | Assert how many times a mock was called |
 
-## 例外
+## Exceptions
 
-一次性原型、生成代码、纯配置文件可以不 TDD——**但必须先问用户**。"就这一次先不测"是合理化，不是例外。
+Throwaway prototypes, generated code, and pure config files may skip TDD — **but ask the user first**. "Just this once" is a rationalization, not an exception.
 
-### 表征测试循环（纯结构重构专用，豁免「先红」）
+### Characterization Test Loop (pure structural refactors only — exempt from RED-first)
 
-仅当**不改任何业务行为**且用户明确要求重构存量代码时适用，走 `表征测试先绿 → 小步改结构 → 每步保持绿` 替代先红后绿：
+Applies **only when business behavior is not changed at all** and the user explicitly asked to refactor existing code. Replaces red-green with `characterize green → small structural step → stay green`:
 
-1. **先钉住现状**：写断言**当前真实输出**的表征测试（覆盖主路径与边界/异常分支），跑绿；不用新代码反推期望，测试断言公开行为输出而非私有方法结构。核心计费/权限/状态逻辑可选调 `mutator` 验证测试网真能抓错。
-2. **一次一微步**：按 `~/.workbuddy/skills/_shared/code-craft/refactor-micro-steps.md` 中对应手法的微步骤执行，一次只动一步，每步后跑相关测试保持全绿；红则只回退当前微步。
-3. **切帽即停**：一旦发现需要新增功能、改边界判断（如 `>` 改 `>=`）或修 bug，立刻停下报告——切回正常 RED–GREEN 流程，**绝不把行为修复混进纯重构**。
-4. **安全底线**：目标代码跑不起测试、基线已红或无法确认行为等价时，停下问用户，不裸改结构。
+1. **Pin current behavior**: write characterization tests asserting **current real outputs** (main paths plus edge/error cases) and run them green. Never derive expectations from the new code; assert public behavior outputs, not private method structure. Optionally run `mutator` on core money/permission/state logic to prove the safety net catches bugs.
+2. **One micro-step at a time**: follow the micro-steps for the chosen refactoring in `~/.workbuddy/skills/_shared/code-craft/refactor-micro-steps.md`, one step at a time, running the relevant tests after each step. On red, revert only that step.
+3. **Hat switch = stop**: if you discover a missing feature, a boundary bug (`>` vs `>=`), or new behavior is needed, stop and report — switch back to normal RED–GREEN. **Never mix behavior fixes into a pure refactor.**
+4. **Safety floor**: if tests cannot run, the baseline is already red, or behavioral equivalence cannot be established, stop and ask the user — never refactor blindly.
 
-## 卡住了
+## When stuck
 
-| 问题 | 解法 |
-|------|------|
-| 不知道怎么测 | 先写你期望的 API，先写断言；还不行就问用户 |
-| 测试太复杂 | 设计太复杂。简化接口 |
-| 什么都要 mock | 耦合太紧。上依赖注入 |
-| setup 巨大 | 抽 helper；还复杂就是设计该简化 |
+| Problem | Solution |
+|---------|----------|
+| Don't know how to test | Write the API you wish existed, assertion first; still stuck, ask the user |
+| Test too complicated | Design too complicated. Simplify the interface |
+| Must mock everything | Too coupled. Use dependency injection |
+| Huge setup | Extract helpers. Still complex? Simplify the design |
 
-## Red Flags（全部意味着：删代码，重来）
+## Red Flags (each means: delete the code, start over)
 
-| 念头 | 现实 |
-|------|------|
-| "太简单不用测" | 简单代码也会坏。测试 30 秒 |
-| "之后再补测" | 后写的测试一跑就绿，证明不了任何事——你没看它红过，就证明不了它能抓住 bug |
-| "已经手动测过了" | 手动测试无记录、不可重跑、压力下漏边界 |
-| "先探索一下再写" | 可以。探索产物扔掉，然后 TDD |
-| "删了 X 小时的代码太浪费" | 沉没成本。真选择是：TDD 重写（可信）vs 保留后补测（不可信） |
-| "留着当参考" | 你会照着它改——那就是后补测试。删掉就是删掉 |
-| "TDD 是教条，我要务实" | TDD 才是务实路径：提交前抓 bug、防回归、重构不慌 |
+| Thought | Reality |
+|---------|---------|
+| "Too simple to test" | Simple code breaks. The test takes 30 seconds |
+| "I'll add tests after" | Tests written after pass immediately — proving nothing. You never watched them fail, so you never proved they can catch the bug |
+| "Already manually tested" | Manual testing leaves no record, can't re-run, and drops edge cases under pressure |
+| "Let me explore first" | Fine. Throw the exploration away, then TDD |
+| "Deleting X hours is wasteful" | Sunk cost. The real choice: TDD rewrite (trusted) vs keeping it and bolting tests on (untrusted) |
+| "Keep it as reference" | You'll adapt it — that's testing after. Delete means delete |
+| "TDD is dogma, I'm pragmatic" | TDD IS the pragmatic path: catches bugs before commit, prevents regressions, makes refactors safe |
 
-## 完成清单
+## Completion checklist
 
-- [ ] 每个新函数/方法都有测试
-- [ ] 每个新行为测试都亲眼看过红（且红的原因正确；纯结构重构的表征测试豁免此条，但已跑绿钉住当前输出）
-- [ ] 每处实现都是让测试变绿的最小代码
-- [ ] 全部测试绿，输出干净
-- [ ] 边界与错误路径已覆盖
+- [ ] Every new function/method has a test
+- [ ] Each new-behavior test was watched failing (for the right reason; characterization tests in a pure structural refactor are exempt once pinned green on current outputs)
+- [ ] Each implementation is the minimal code that passes
+- [ ] All tests green, output pristine
+- [ ] Edge cases and error paths covered
 
-勾不齐 = 跳了 TDD。重来。
+Can't check them all? You skipped TDD. Start over.

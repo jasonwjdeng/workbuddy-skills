@@ -43,16 +43,16 @@
 
 ## 内嵌落点索引（改动现有技能时对照）
 
-> 落地进度：Java 最小内核补丁于 2026-12-26 完成（`lean-tdd`、`lean-review`、`crapper`、`deslop` 及 `-en`）；Python 兼容扩展于 2026-12-28 落地（`lean-tdd`、`lean-review`、`lean-debug` 新增 `python-general.md`，`deslop` 双栈，`crapper`/`mutator`/`dryer` 脚本双栈）。`lean-design` 与 `lean-implement`（含 `-en`）的 T1/T2 计划内重构接力仍为待选项。
+> 落地进度：Java 最小内核补丁于 2026-12-26 完成（`lean-tdd`、`lean-review`、`crapper`、`deslop` 及中文版）；Python 兼容扩展于 2026-12-28 落地（`lean-tdd`、`lean-review`、`lean-debug` 新增 `python-general.md`，`deslop` 双栈，`crapper`/`mutator`/`dryer` 脚本双栈）。`lean-design` 与 `lean-implement`（含中文版 `SKILL-CN.md`）的 T1/T2 计划内重构接力仍为待选项。
 
 | 现有技能 | 吸收的三本书增量 | 引用的共享文件 |
 |---|---|---|
-| `lean-design`（含 `-en`） | SRP 变化轴、DIP 接口非必需闸门、模式引入三闸门（表驱动 > 策略 > 工厂）、T1 结构准备 / T2 行为变更任务拆分（待落地） | `refactor-micro-steps.md` |
-| `lean-tdd`（含 `-en`） | Java：表征测试循环与 Clean Code 编码细则（`java-spring-boot.md`）；Python：`python-general.md`（解释器铁律、pytest 防假绿、Clean Code Python 版、`or`/可变默认参数红线） | `refactor-micro-steps.md`（Java）；`python-notes.md`（Python） |
+| `lean-design`（含中文版 `SKILL-CN.md`） | SRP 变化轴、DIP 接口非必需闸门、模式引入三闸门（表驱动 > 策略 > 工厂）、T1 结构准备 / T2 行为变更任务拆分（待落地） | `refactor-micro-steps.md` |
+| `lean-tdd`（含中文版 `SKILL-CN.md`） | Java：表征测试循环与 Clean Code 编码细则（`java-spring-boot.md`）；Python：`python-general.md`（解释器铁律、pytest 防假绿、Clean Code Python 版、`or`/可变默认参数红线） | `refactor-micro-steps.md`（Java）；`python-notes.md`（Python） |
 | `crapper` | 降 CC 六板斧补 Fowler 微步骤与 Lazy Element 内联回退；非 CC 结构病因不硬拆；Python 侧用自带 `py_crap_report.py` | `refactor-micro-steps.md` / `python-notes.md` |
 | `deslop` | Java + Python 双栈局部表达债靶子、内联回退与 Why 注释白名单 | 不引用长卡（SKILL.md 内自洽） |
-| `lean-implement`（含 `-en`） | 计划内纯重构任务 SOP（待落地） | `refactor-micro-steps.md` |
-| `lean-review`（含 `-en`） | Java：`java-spring-boot.md` 结构契约分级；Python：`python-general.md`（⚠️/◆/· 安全、吞错、mock、async、契约分级） | 不引用长卡（清单内自洽） |
+| `lean-implement`（含中文版 `SKILL-CN.md`） | 计划内纯重构任务 SOP（待落地） | `refactor-micro-steps.md` |
+| `lean-review`（含中文版 `SKILL-CN.md`） | Java：`java-spring-boot.md` 结构契约分级；Python：`python-general.md`（⚠️/◆/· 安全、吞错、mock、async、契约分级） | 不引用长卡（清单内自洽） |
 | `dryer` / `mutator` | 三闸门与测试网验证原则不变；脚本扩展支持 Python（jscpd `--lang python`、`manual_mutate.py --test-cmd`） | 不引用 |
 
 ## Python 工具链补充红线

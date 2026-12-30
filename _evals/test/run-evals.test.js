@@ -81,20 +81,20 @@ test('prompt language classification', () => {
 // ---------- ranking ----------
 
 const FIXTURE_SKILLS = [
-  { name: 'lean-bugfix', description: '排查 修复 服务器崩溃 接口超时 报错 测试失败。触发词：排查、报错、挂了、debug。', dir: 'lean-bugfix' },
-  { name: 'lean-tests', description: '测试驱动开发：写失败测试 实现 功能 重构。触发词：tdd、写测试、test first。', dir: 'lean-tests' },
-  { name: 'lean-bugfix-en', description: 'Discipline skill: debug broken server crashes, failing tests and errors. Triggers: debug, diagnose, failing test.', dir: 'lean-bugfix-en' },
+  { name: 'lean-bugfix-CN', description: '排查 修复 服务器崩溃 接口超时 报错 测试失败。触发词：排查、报错、挂了、debug。', dir: 'lean-bugfix-CN' },
+  { name: 'lean-tests-CN', description: '测试驱动开发：写失败测试 实现 功能 重构。触发词：tdd、写测试、test first。', dir: 'lean-tests-CN' },
+  { name: 'lean-bugfix', description: 'Discipline skill: debug broken server crashes, failing tests and errors. Triggers: debug, diagnose, failing test.', dir: 'lean-bugfix' },
   { name: 'unrelated', description: '把文本读成音频 TTS 朗读 生成 m4a 文件。', dir: 'unrelated' },
 ];
 
 test('ranking: expected skill and owner comparisons', () => {
   const corpus = buildCorpus(FIXTURE_SKILLS);
   const zhRanking = rankSkills('服务器崩溃了接口一直超时，帮我排查一下', corpus);
-  assert.equal(zhRanking[0].name, 'lean-bugfix');
+  assert.equal(zhRanking[0].name, 'lean-bugfix-CN');
   assert.ok(zhRanking[0].score > 0);
 
   const enRanking = rankSkills('debug this failing test on the server', corpus);
-  assert.equal(enRanking[0].name, 'lean-bugfix-en');
+  assert.equal(enRanking[0].name, 'lean-bugfix');
 
   // A prompt with no shared vocabulary scores 0 everywhere.
   const none = rankSkills('今天天气怎么样', corpus);
@@ -103,15 +103,15 @@ test('ranking: expected skill and owner comparisons', () => {
 
 test('mirror twins: participants exclude the other language twin of the target family', () => {
   const zhSet = participantsFor('帮我 debug 一下', FIXTURE_SKILLS, 'lean-');
-  assert.ok(zhSet.has('lean-bugfix'));
-  assert.ok(zhSet.has('lean-tests'));
-  assert.ok(!zhSet.has('lean-bugfix-en'));
+  assert.ok(zhSet.has('lean-bugfix-CN'));
+  assert.ok(zhSet.has('lean-tests-CN'));
+  assert.ok(!zhSet.has('lean-bugfix'));
   assert.ok(zhSet.has('unrelated')); // non-target skills always compete
 
   const enSet = participantsFor('debug this failing test', FIXTURE_SKILLS, 'lean-');
-  assert.ok(enSet.has('lean-bugfix-en'));
-  assert.ok(!enSet.has('lean-bugfix'));
-  assert.ok(!enSet.has('lean-tests'));
+  assert.ok(enSet.has('lean-bugfix'));
+  assert.ok(!enSet.has('lean-bugfix-CN'));
+  assert.ok(!enSet.has('lean-tests-CN'));
   assert.ok(enSet.has('unrelated'));
 });
 
@@ -126,38 +126,38 @@ function makeCase(name, positive, negative) {
 
 const GOOD_CASES = [
   makeCase(
-    'lean-bugfix',
+    'lean-bugfix-CN',
     [
       { prompt: '服务器崩溃了接口一直超时，帮我排查一下' },
       { prompt: '测试失败报错了，帮我看看为什么挂了' },
       { prompt: '接口超时了，帮我排查为什么报错' },
     ],
     [
-      { prompt: '帮我写测试，先写失败测试实现功能', owner: 'lean-tests' },
+      { prompt: '帮我写测试，先写失败测试实现功能', owner: 'lean-tests-CN' },
       { prompt: '把文本读成音频生成 m4a 文件', owner: 'unrelated' },
     ],
   ),
   makeCase(
-    'lean-tests',
+    'lean-tests-CN',
     [
       { prompt: '给这个功能写测试，用 tdd 测试先行' },
       { prompt: '先写失败测试再实现功能' },
       { prompt: '我要重构这个类，先写测试' },
     ],
     [
-      { prompt: '服务器崩溃了报错，帮我排查', owner: 'lean-bugfix' },
+      { prompt: '服务器崩溃了报错，帮我排查', owner: 'lean-bugfix-CN' },
       { prompt: '把文本读成音频生成 m4a 文件', owner: 'unrelated' },
     ],
   ),
   makeCase(
-    'lean-bugfix-en',
+    'lean-bugfix',
     [
       { prompt: 'debug this failing test on the server' },
       { prompt: 'the server crashes, help me debug it' },
       { prompt: 'a failing test after the deploy, diagnose it' },
     ],
     [
-      { prompt: 'write tests first, test first', owner: 'lean-tests' },
+      { prompt: 'write tests first, test first', owner: 'lean-tests-CN' },
       { prompt: '把文本读成音频生成 m4a 文件', owner: 'unrelated' },
     ],
   ),
@@ -174,20 +174,20 @@ test('evaluate: happy path is clean and rank-1 is 100%', () => {
 });
 
 test('evaluate: coverage, positive misses, negative over-broad, owner outranked', () => {
-  // missing case file for lean-bugfix-en
+  // missing case file for lean-bugfix
   const missing = evaluate({ skills: FIXTURE_SKILLS, cases: GOOD_CASES.slice(0, 2), mirrorTwins: false });
-  assert.ok(missing.errors.some((e) => e.includes('lean-bugfix-en: no eval case file')));
+  assert.ok(missing.errors.some((e) => e.includes('lean-bugfix: no eval case file')));
 
   // positive with zero overlap + a negative that ranks self #1
   const badPos = makeCase(
-    'lean-bugfix',
+    'lean-bugfix-CN',
     [
       { prompt: '服务器崩溃了接口一直超时，帮我排查一下' },
       { prompt: 'today is a sunny day with no shared tokens' },
       { prompt: '测试失败报错了，帮我看看为什么挂了' },
     ],
     [
-      { prompt: '帮我写测试，先写失败测试实现功能', owner: 'lean-tests' },
+      { prompt: '帮我写测试，先写失败测试实现功能', owner: 'lean-tests-CN' },
       { prompt: '把文本读成音频生成 m4a 文件' },
     ],
   );
@@ -195,14 +195,14 @@ test('evaluate: coverage, positive misses, negative over-broad, owner outranked'
   assert.ok(r1.errors.some((e) => e.includes('shares no vocabulary')));
 
   const overBroad = makeCase(
-    'lean-bugfix',
+    'lean-bugfix-CN',
     [
       { prompt: '服务器崩溃了接口一直超时，帮我排查一下' },
       { prompt: '测试失败报错了，帮我看看为什么挂了' },
       { prompt: '接口超时了，帮我排查为什么报错' },
     ],
     [
-      { prompt: '服务器崩溃了接口一直超时，帮我排查一下', owner: 'lean-tests' }, // self is #1
+      { prompt: '服务器崩溃了接口一直超时，帮我排查一下', owner: 'lean-tests-CN' }, // self is #1
       { prompt: '把文本读成音频生成 m4a 文件', owner: 'unrelated' },
     ],
   );
@@ -210,17 +210,17 @@ test('evaluate: coverage, positive misses, negative over-broad, owner outranked'
   assert.ok(r2.errors.some((e) => e.includes('ranked #1 for a negative prompt')));
   assert.ok(r2.errors.some((e) => e.includes('does not outrank')));
 
-  // top_k force: prompt shares debug with lean-bugfix but audio tokens with unrelated,
-  // so at top_k=1 lean-bugfix lands at #2
+  // top_k force: prompt shares debug with lean-bugfix-CN but audio tokens with unrelated,
+  // so at top_k=1 lean-bugfix-CN lands at #2
   const topK = makeCase(
-    'lean-bugfix',
+    'lean-bugfix-CN',
     [
       { prompt: '帮我 debug 一下音频文件', top_k: 1 },
       { prompt: '测试失败报错了，帮我看看为什么挂了' },
       { prompt: '接口超时了，帮我排查为什么报错' },
     ],
     [
-      { prompt: '帮我写测试，先写失败测试实现功能', owner: 'lean-tests' },
+      { prompt: '帮我写测试，先写失败测试实现功能', owner: 'lean-tests-CN' },
       { prompt: '把文本读成音频生成 m4a 文件', owner: 'unrelated' },
     ],
   );
@@ -246,15 +246,15 @@ test('evaluate: rank-1 floor', () => {
 });
 
 test('evaluate: schema and minimum counts', () => {
-  const tooFew = makeCase('lean-bugfix', [{ prompt: '服务器崩溃了帮我排查' }], []);
+  const tooFew = makeCase('lean-bugfix-CN', [{ prompt: '服务器崩溃了帮我排查' }], []);
   const res = evaluate({ skills: FIXTURE_SKILLS, cases: [tooFew], mirrorTwins: false });
   assert.ok(res.errors.some((e) => e.includes('below required minimums')));
 
-  const wrongName = { file: 'lean-bugfix.json', data: { skill_name: 'lean-other', trigger: { positive: [], negative: [] } } };
+  const wrongName = { file: 'lean-bugfix-CN.json', data: { skill_name: 'lean-other', trigger: { positive: [], negative: [] } } };
   const res2 = evaluate({ skills: FIXTURE_SKILLS, cases: [wrongName], mirrorTwins: false });
   assert.ok(res2.errors.some((e) => e.includes('does not match filename')));
 
-  const badJson = { file: 'lean-bugfix.json', parseError: 'Unexpected token' };
+  const badJson = { file: 'lean-bugfix-CN.json', parseError: 'Unexpected token' };
   const res3 = evaluate({ skills: FIXTURE_SKILLS, cases: [badJson], mirrorTwins: false });
   assert.ok(res3.errors.some((e) => e.includes('invalid JSON')));
 });
@@ -276,13 +276,13 @@ test('cli: hermetic run, --json, --explain, usage error', () => {
         `---\nname: ${name}\ndescription: ${desc}\n---\n\n# ${name}\n`,
       );
     };
-    writeSkill('lean-bugfix', '排查 修复 服务器崩溃 接口超时 报错 测试失败');
+    writeSkill('lean-bugfix-CN', '排查 修复 服务器崩溃 接口超时 报错 测试失败');
     writeSkill('unrelated', '把文本读成音频生成 m4a 文件');
 
     fs.writeFileSync(
-      path.join(casesDir, 'lean-bugfix.json'),
+      path.join(casesDir, 'lean-bugfix-CN.json'),
       JSON.stringify({
-        skill_name: 'lean-bugfix',
+        skill_name: 'lean-bugfix-CN',
         trigger: {
           positive: [
             { prompt: '服务器崩溃报错，帮我排查', top_k: 3 },
@@ -320,7 +320,7 @@ test('cli: hermetic run, --json, --explain, usage error', () => {
 
     const explain = run(['--explain', '服务器崩溃报错']);
     assert.equal(explain.status, 0);
-    assert.match(explain.stdout, /1\. lean-bugfix/);
+    assert.match(explain.stdout, /1\. lean-bugfix-CN/);
 
     const bad = run(['--nope']);
     assert.equal(bad.status, 2);

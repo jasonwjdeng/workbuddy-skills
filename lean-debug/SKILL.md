@@ -1,77 +1,77 @@
 ---
 name: lean-debug
-description: 纪律类 skill（model-invoked，遇到 bug 时自动生效）。系统化排障流程：遇到任何 bug、测试失败、构建失败、接口超时、启动失败、请求异常、异常行为或性能回归时使用，先建反馈回路再谈修复。触发词：debug、排查、报错、修 bug、为什么挂了、超时、failing test、性能退化。
+description: Discipline skill (model-invoked — applies automatically when a bug shows up). Systematic debugging workflow: use for any bug, test failure, build failure, unexpected behavior, or performance regression — build a red-capable feedback loop before proposing fixes. Triggers: debug, diagnose, fix this bug, why is this broken, failing test, performance regression.
 invocation: model
 ---
 
-# Lean Debug — 先回路，后修复
+# Lean Debug — Loop First, Fix Second
 
-## 调用层级
+## Invocation tier
 
-本 skill 是**纪律类（model-invoked）**：遇到 bug/失败时自动生效，无需用户点名。不主动启动编排类 skill（lean-design / lean-implement）——发现"没有正确测试接缝"等架构级问题时，记录并报告给用户，由用户决定是否进入设计流程。
+This is a **discipline skill (model-invoked)**: it applies automatically when a bug/failure appears — no explicit user request needed. It never launches orchestration skills (lean-design / lean-implement) on its own — architecture-level findings (e.g. "no correct test seam exists") get recorded and reported to the user, who decides whether to enter the design flow.
 
-**铁律：没有根因，不动手修。症状式修复 = 失败。** 各阶段必须按序完成，跳阶段要有明确理由。
+**Iron law: no fixes without root cause. Symptom fixes are failure.** Phases run in order; skipping one needs an explicit justification.
 
-## 技术栈检测（Phase 1 前，一次性）
+## Stack detection (once, before Phase 1)
 
-扫描栈标记：`pom.xml`/`build.gradle` → `references/java-spring-boot.md`；`pyproject.toml`/`requirements.txt`/`setup.py`/`pytest.ini` → 先读 `references/python-general.md`（解释器/导入路径对齐、pytest 聚焦回路、SQLAlchemy/pandas/async 根因表），若依赖含 vectorbt/pypfopt/akshare/baostock 等量化包则**再叠加读** `python-quant.md`。命中则加载——里面有栈内的回路构造优先序、假设边界插桩点和诊断工具（OOM 决策树、pg_stat_statements、pandas 索引对齐坑等）。未命中 → 跳过。项目 AGENTS.md 约定优先。
+Scan for stack markers (`pom.xml`/`build.gradle` → `references/java-spring-boot.md`; quant dependencies → `references/python-quant.md`). On a hit, load it — it carries stack-specific loop construction order, hypothesis-boundary instrumentation points, and diagnostic tooling (OOM decision tree, pg_stat_statements, pandas index-alignment traps, etc.). No marker → skip.
 
-## Phase 0：脱敏红线
+## Phase 0: Redaction
 
-展示命令、输出、抓取的报文之前，先把密钥写成 `<REDACTED>`；回路脚本用环境变量读凭据，别把凭据写进脚本和展示内容。脱敏后不足以定位时，明说并向用户要。
+Before showing any command, output, or captured artifact, replace secrets with `<REDACTED>`. Loop scripts read credentials from env vars — never hardcode them into scripts or what you display. If redacted output is not enough to diagnose, say so and ask the user.
 
-## Phase 1：建反馈回路（本 skill 的核心）
+## Phase 1: Build a feedback loop (this is the skill)
 
-**有一个能对这个 bug 变红的紧回路，根因迟早现形；没有它，盯再久代码也没用。** 在这里投入不成比例的精力。构造方式按此顺序选：
+**A tight loop that can go red on this bug makes the cause inevitable; without one, no amount of staring at code will save you.** Spend disproportionate effort here. Construction methods, in order:
 
-1. 失败测试（单测/集成/e2e，哪个接缝够得着用哪个）
-2. curl / HTTP 脚本打本地服务
-3. CLI + fixture 输入，diff 标准输出
-4. 无头浏览器脚本驱动 UI 断言
-5. 重放抓取的请求/报文/事件
-6. 一次性最小 harness（mock 依赖，单函数调用复现）
+1. Failing test at whatever seam reaches the bug (unit / integration / e2e)
+2. Curl / HTTP script against a running dev server
+3. CLI invocation with a fixture input, diffing stdout
+4. Headless browser script driving the UI with assertions
+5. Replay a captured request / payload / event log
+6. Throwaway minimal harness (mocked deps, single function call)
 
-**收紧回路**：能跑快吗（秒级）？信号够锐吗（断言具体症状，不是"没崩"）？确定吗（钉时间/随机种子/隔离文件系统）？agent 能无人值守跑吗？
-**非确定性 bug**：目标是提高复现率——循环 100 次、加压、窄化时间窗；50% 可复现就能调，1% 不能。
-**建不出来**：停下，明说，列出试过的方案，向用户要三样之一：能复现的环境访问、脱敏的抓取件（HAR/日志/core dump/带时间戳录屏）、或生产临时插桩授权。**没有红回路，禁止进入假设。**
+**Tighten the loop**: faster (seconds)? Sharper signal (assert the exact symptom, not "didn't crash")? Deterministic (pin time, seed RNG, isolate filesystem)? Agent-runnable unattended?
+**Non-deterministic bugs**: the goal is a higher reproduction rate — loop the trigger 100×, stress it, narrow timing windows. 50% reproducible is debuggable; 1% is not.
+**Genuinely cannot build one**: stop, say so, list what you tried, and ask the user for one of: access to an environment that reproduces it, a redacted captured artifact (HAR / log dump / core dump / screen recording with timestamps), or permission for temporary production instrumentation. **No loop, no hypothesising.**
 
-**完成判据**：一条你已跑过至少一次的命令（展示脱敏后的调用与输出），且它是 red-capable（断言用户的精确症状）+ 确定性 + 秒级 + agent 可跑。发现自己没建回路就开始读代码建理论——**停下，这正是本 skill 要防的失败**。
+**Done when**: one command you have already run at least once (show the invocation and output, redacted) that is red-capable (asserts the user's exact symptom) + deterministic + seconds-fast + agent-runnable. Catch yourself reading code to build a theory before this command exists — **stop; that is the exact failure this skill prevents.**
 
-## Phase 2：复现 + 最小化
+## Phase 2: Reproduce + minimise
 
-跑回路，看它红。确认失败模式就是用户描述的那个（修错 bug = 修错方向）。然后逐个删输入/调用方/配置/数据，每次删完重跑，**直到每个剩余元素都承重**——删掉任何一个回路就变绿。最小复现直接成为 Phase 5 的回归测试。
+Run the loop. Watch it go red. Confirm the failure mode is the one the user described (fixing the wrong bug is worse than none). Then cut inputs, callers, config, and data one at a time, re-running after each cut, **until every remaining element is load-bearing** — removing any one makes the loop go green. The minimal repro becomes the regression test in Phase 5.
 
-## Phase 3：假设
+## Phase 3: Hypothesise
 
-生成 **3-5 个可证伪假设并排序**，不许单假设锚定。每个必须带预测：
+Generate **3-5 ranked, falsifiable hypotheses** — never a single anchoring guess. Each must state a prediction:
 
-> 格式："如果 X 是根因，那么改动 Y 会让 bug 消失 / 改动 Z 会让它更严重。"
+> Format: "If X is the cause, then changing Y will make the bug disappear / changing Z will make it worse."
 
-说不出预测的就是直觉，丢弃或磨锐。**把排序列表给用户看一次**（不阻塞）：用户常有领域知识能瞬间重排（"#3 刚改过"）或排除已验证项。
+No prediction = a vibe; discard or sharpen it. **Show the ranked list to the user once** (non-blocking): their domain knowledge often re-ranks instantly ("we just deployed a change to #3") or rules items out.
 
-## Phase 4：插桩
+## Phase 4: Instrument
 
-每个探针对应 Phase 3 的一个具体预测，**一次只动一个变量**。优先级：断点/REPL > 定向日志（打在区分假设的边界）> 绝不"全量日志再 grep"。每条调试日志打唯一前缀 `[DEBUG-xxxx]`，清场一次 grep 删净。**性能分支**：日志通常是错的——先建基线测量（计时/Profiler/查询计划），再二分。先量后改。
+Every probe maps to a specific Phase 3 prediction. **Change one variable at a time.** Priority: debugger / REPL > targeted logs at hypothesis-distinguishing boundaries > never "log everything and grep". Tag every debug log with a unique prefix like `[DEBUG-a4f2]` — cleanup becomes one grep. **Performance branch**: logs are usually wrong — establish a baseline measurement (timing harness / profiler / query plan), then bisect. Measure first, fix second.
 
-## Phase 5：修复 + 回归测试
+## Phase 5: Fix + regression test
 
-**只有存在正确接缝时才先写回归测试**——测试能按真实调用方式复现 bug 模式；接缝太浅（单调用方/断链）的测试只给虚假信心。**没有正确接缝本身就是发现**：架构让这个 bug 锁不住，记下来回流给设计流程。有接缝则：最小复现 → 失败测试 → 看它红 → 修复 → 看它绿 → **用 Phase 1 回路对原始（未最小化）场景重跑**。
+**Write the regression test before the fix only if a correct seam exists** — one where the test exercises the real bug pattern as it occurs at the call site. Too-shallow seams (single-caller, broken chain) buy false confidence. **No correct seam is itself the finding**: the architecture prevents locking this bug down — record it and feed it back to the design workflow. With a seam: minimal repro → failing test → watch it go red → fix → watch it pass → **re-run the Phase 1 loop against the original, un-minimised scenario.**
 
-## Phase 6：清场（宣布完成前的必查清单）
+## Phase 6: Cleanup (required before declaring done)
 
-- [ ] 原始场景重跑 Phase 1 回路，不再复现
-- [ ] 回归测试通过（或"无正确接缝"已书面记录）
-- [ ] 所有 `[DEBUG-...]` 日志已 grep 删净
-- [ ] 一次性原型已删除或移入明确标注的 debug 目录
-- [ ] 被证实的假设写进 commit message，让下一个排障者受益
+- [ ] Phase 1 loop re-run on the original scenario — no longer reproduces
+- [ ] Regression test passes (or absence of seam documented)
+- [ ] All `[DEBUG-...]` logs removed (grep the prefix)
+- [ ] Throwaway prototypes deleted or moved to a clearly-marked debug location
+- [ ] The confirmed hypothesis is stated in the commit message, so the next debugger learns
 
 ## Red Flags
 
-| 念头 | 现实 |
-|------|------|
-| "我知道哪错了，直接改" | 那是假设。先建红回路 |
-| "改完了，看起来好了" | 跑回路验证原始症状。症状消失 ≠ 根因找到 |
-| "日志全加上再 grep" | 一次一个变量，打在假设边界上 |
-| "复现不了，先这么改着" | 建不出回路就停下说，不许猜着修 |
-| "测试全绿了" | 绿 ≠ 回路能红。没有红回路就没有排障 |
-| "修完就完事" | 清场清单不过，不算完 |
+| Thought | Reality |
+|---------|---------|
+| "I know what's wrong, just fix it" | That's a hypothesis. Build the red loop first |
+| "Changed it, looks fine" | Run the loop on the original symptom. Symptom gone ≠ root cause found |
+| "Log everything and grep" | One variable at a time, at hypothesis boundaries |
+| "Can't reproduce, patch anyway" | No loop means stop and say so. Never guess a fix |
+| "All tests are green" | Green ≠ red-capable. No loop, no debugging |
+| "Fixed means done" | The cleanup checklist defines done |

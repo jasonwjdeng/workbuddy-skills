@@ -1,51 +1,51 @@
-# Java / Spring Boot 诊断参考
+# Java / Spring Boot diagnostics reference
 
-> lean-debug 的技术栈补充。检测到 `pom.xml` / `build.gradle(.kts)` 时加载。
+> lean-debug stack supplement. Load when `pom.xml` / `build.gradle(.kts)` is detected.
 
-## 反馈回路构造（Phase 1，栈内优先序）
+## Feedback loop construction (Phase 1, stack-preferred order)
 
-1. 失败测试：单测/切片测试（`@DataJpaTest` 打数据层接缝）
-2. curl 打本地 actuator 或业务端点（`curl localhost:8080/actuator/health`）
-3. Testcontainers 最小复现（起真实 PG，单 Repository 方法复现）
-4. CLI/命令行入口 + fixture 数据，diff 输出
+1. Failing test: unit / slice test (`@DataJpaTest` for the data-layer seam)
+2. Curl against local actuator or business endpoints (`curl localhost:8080/actuator/health`)
+3. Testcontainers minimal repro (real PG, single repository method)
+4. CLI entry point + fixture data, diff the output
 
-## 假设区分边界的插桩点（Phase 4）
+## Instrumentation points at hypothesis boundaries (Phase 4)
 
-| 怀疑方向 | 工具 | 关键动作 |
-|---------|------|---------|
-| N+1 / SQL 问题 | `spring.jpa.show-sql` 或 datasource-proxy | 数请求内 SQL 条数，不是看内容 |
-| 连接池耗尽 | HikariCP metrics + `leakDetectionThreshold=30000` | 泄漏堆栈直接指到未关连接处 |
-| 事务边界 | 在事务方法入口/出口打 `[DEBUG-xxxx]` 日志 | 验证自调用/嵌套事务实际边界 |
-| 缓存命中率 | Micrometer cache metrics | 命中率突变 = 失效策略嫌疑 |
-| 启动失败 | FailureAnalyzer 输出读完整 | 循环依赖/配置绑定错误就在第一段 |
+| Suspected direction | Tool | Key move |
+|--------------------|------|----------|
+| N+1 / SQL issues | `spring.jpa.show-sql` or datasource-proxy | Count SQL statements per request — don't read contents |
+| Connection pool exhaustion | HikariCP metrics + `leakDetectionThreshold=30000` | Leak stack traces point straight at unclosed connections |
+| Transaction boundaries | `[DEBUG-xxxx]` logs at method entry/exit | Verify actual boundaries under self-invocation / nesting |
+| Cache hit rate | Micrometer cache metrics | Sudden hit-rate drop = invalidation-policy suspect |
+| Startup failure | Read the FailureAnalyzer output in full | Circular deps / config binding errors are in the first block |
 
-## JVM 现场（线上/容器内）
+## JVM live state (production / in-container)
 
-- **线程**：`jstack <pid>` 或 `jcmd <pid> Thread.print`——死锁在末尾有专门段
-- **堆**：`jcmd <pid> GC.heap_info` 快速看水位；dump 用 `-XX:+HeapDumpOnOutOfMemoryError`
-- **在线诊断**：Arthas（`dashboard` / `watch` / `trace`）——一个 watch 顶十条日志
-- **GC 日志**：先看 Full GC 频率与耗时，再看分配速率，不要上来就调参
+- **Threads**: `jstack <pid>` or `jcmd <pid> Thread.print` — deadlocks get their own section at the end
+- **Heap**: `jcmd <pid> GC.heap_info` for a quick water level; dumps via `-XX:+HeapDumpOnOutOfMemoryError`
+- **Live diagnosis**: Arthas (`dashboard` / `watch` / `trace`) — one watch beats ten log lines
+- **GC logs**: Full GC frequency and pause time first, allocation rate second; never tune flags first
 
-## OOM 决策树（先分清是哪种）
+## OOM decision tree (identify which OOM first)
 
 ```
-容器消失/重启？
-├─ 是 → kubectl describe 看 Last State Reason
-│   ├─ OOMKilled → 容器内存超限（堆+堆外 > limit）→ 查 Xmx 与 limit 比例、堆外（DirectBuffer/线程栈/Metaspace）
-│   └─ Error 1 + 日志 OutOfMemoryError → JVM OOM → dump 分析支配树（MAT dominator tree）
-└─ 否 → 应用还活着但慢/无响应 → GC 死亡螺旋（jcmd 看 GC overhead）
+Container gone / restarting?
+├─ Yes → kubectl describe, Last State Reason
+│   ├─ OOMKilled → container over limit (heap + off-heap > limit) → check Xmx:limit ratio and off-heap (DirectBuffer / thread stacks / Metaspace)
+│   └─ Error 1 + OutOfMemoryError in logs → JVM OOM → dominator tree in MAT
+└─ No → alive but slow/unresponsive → GC death spiral (jcmd for GC overhead)
 ```
 
 ## PostgreSQL
 
-- 慢查询：`EXPLAIN (ANALYZE, BUFFERS)`，先看 rows 估计 vs 实际的偏差（统计信息过期 → ANALYZE）
-- 全局慢查：`pg_stat_statements` 按 mean_exec_time 排序
-- 锁：`pg_locks` + `pg_stat_activity` 找 blocking 链，`pg_blocking_pids()`
-- 长事务：`pg_stat_activity` 里 `state = 'idle in transaction'` 是连接泄漏的常见形态
+- Slow query: `EXPLAIN (ANALYZE, BUFFERS)` — check estimated vs actual rows first (stale stats → ANALYZE)
+- Global slow queries: `pg_stat_statements` ordered by mean_exec_time
+- Locks: `pg_locks` + `pg_stat_activity` for blocking chains, `pg_blocking_pids()`
+- Long transactions: `state = 'idle in transaction'` in pg_stat_activity is the classic connection-leak shape
 
-## K8s 层
+## K8s layer
 
-- CrashLoopBackOff：`kubectl logs --previous` 看上一个容器的临终日志
-- 镜像/配置类：`kubectl describe pod` 的 Events 段按时间从下往上读
-- 存活探针误杀：启动慢（Flyway 迁移/懒加载缓存）时探针先于就绪——用 startupProbe 而不是调大 liveness 延迟
-- 在线进容器：`kubectl debug` ephemeral container（发行版无 shell 时的正路）
+- CrashLoopBackOff: `kubectl logs --previous` for the dying container's last words
+- Image/config issues: read `kubectl describe pod` Events bottom-up in time order
+- Liveness-probe kills: slow startup (Flyway migrations, cache warm-up) gets probed before ready — use startupProbe instead of inflating liveness delays
+- In-container debugging: `kubectl debug` ephemeral containers (the proper path for distroless images)

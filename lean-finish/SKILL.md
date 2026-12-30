@@ -1,68 +1,68 @@
 ---
 name: lean-finish
-description: 纪律类 skill（model-invoked，实现完成且测试全绿、需要决定如何整合时自动生效）。分支收尾流程：验证测试 → 检测环境 → 确认基分支 → 呈现选项 → 执行选择 → 清理。触发词：收尾、完成了、merge、合并分支、create PR。
+description: Discipline skill (model-invoked — applies when implementation is complete, tests pass, and the integration decision comes up). Branch completion workflow: verify tests → detect environment → confirm base branch → present options → execute choice → clean up. Triggers: wrap up, merge, finish branch, create PR, integrate this work.
 invocation: model
 ---
 
-# Lean Finish — 分支收尾
+# Lean Finish — Completing a Branch
 
-**核心流程：验证 → 检测 → 确认基分支 → 呈现菜单 → 执行 → 清理。整合决定永远属于用户。**
-**开场声明**："我正在用 lean-finish 收尾这项工作。"
+**Core flow: verify → detect → confirm base → present menu → execute → clean up. The integration decision always belongs to the user.**
+**Opening line**: "I'm completing this work with lean-finish."
 
-## 第 1 步：验证测试（在要整合的这颗树上重跑）
+## Step 1: Verify tests (fresh run on the tree being integrated)
 
-跑项目全量测试。**红 → 报告失败并停下，菜单只在全绿后出现**。"本session早些时候跑过"不算数——绿只证明跑过的那颗树。
+Run the project's full test suite. **Red → report failures and stop; the menu appears only after a green suite.** "It passed earlier this session" doesn't count — a green run only proves the tree it ran on.
 
-## 第 2 步：检测环境
+## Step 2: Detect environment
 
 ```bash
 GIT_DIR=$(cd "$(git rev-parse --git-dir)" && pwd -P)
 GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
-WORKTREE_PATH=$(git rev-parse --show-toplevel)   # 趁还在工作区内先存好
+WORKTREE_PATH=$(git rev-parse --show-toplevel)   # capture now, while still inside the workspace
 ```
 
-`GIT_DIR == GIT_COMMON` → 普通仓库；不等 → worktree；detached HEAD → 外部管理的工作区（菜单减配，不动它）。
+`GIT_DIR == GIT_COMMON` → normal repo; otherwise → worktree; detached HEAD → externally managed workspace (reduced menu, leave it alone).
 
-## 第 3 步：确认基分支
+## Step 3: Confirm the base branch
 
-基分支 = 本工作从哪儿分叉的（计划/对话/上游分支里有）。不确定就问："这分支是从 <最佳猜测> 分出来的，对吗？"——**合错基分支的代价远大于多问一句**。
+The base is whatever this work forked from (named in the plan, conversation, or the branch's upstream). If unsure, ask: "This branch split from <best guess> — correct?" **Merging into the wrong base is far more expensive than one question.**
 
-## 第 4 步：呈现菜单（原文呈现，等用户选）
+## Step 4: Present the menu (verbatim, then wait)
 
-普通仓库 / 命名分支 worktree，恰好三个选项：
+Normal repo / named-branch worktree — exactly three options:
 
 ```
-实现完成。接下来怎么处理？
+Implementation complete. What would you like to do?
 
-1. 本地合并回 <base-branch>
-2. 推送并创建 Pull Request
-3. 保留分支现状（我稍后自己处理）
+1. Merge back to <base-branch> locally
+2. Push and create a Pull Request
+3. Keep the branch as-is (I'll handle it later)
 ```
 
-detached HEAD 只有两项（去掉合并，推送改为 `HEAD:refs/heads/<新分支>`）。**丢弃工作永远不在菜单里**——只有用户明确说丢弃时才走丢弃路径。
+Detached HEAD gets two (no merge; push becomes `HEAD:refs/heads/<new-branch>`). **Discard is never in the menu** — it happens only when the user explicitly asks.
 
-## 第 5 步：执行选择
+## Step 5: Execute the choice
 
-- **合并**：回主仓库根 → `git checkout <base> && git pull && git merge <branch>` → **对合并结果重跑测试**。合并后红：停下，分支和 worktree 原样保留，排查（未推送，可恢复）。全绿后才清理 + `git branch -d`
-- **PR**：`git push -u origin <branch>`，用 forge 工具建 PR（遵循仓库 PR 模板），报告 URL。**保留 worktree**——PR 反馈在那里迭代。push 前按用户惯例显式确认
-- **保留**：报告"保留分支 <名>，worktree 在 <路径>"
+- **Merge**: back to main repo root → `git checkout <base> && git pull && git merge <branch>` → **re-run tests on the merged result**. Red after merge: stop, leave branch and worktree in place, investigate (nothing pushed, recoverable). Only after green: clean up + `git branch -d`
+- **PR**: `git push -u origin <branch>`, create the PR with forge tooling (follow the repo's PR template), report the URL. **Keep the worktree** — PR feedback gets iterated there. Confirm explicitly before pushing, per user convention
+- **Keep**: report "Keeping branch <name>. Worktree preserved at <path>."
 
-**丢弃路径（仅用户明确要求时）**：先列出将永久删除的分支、提交清单、worktree 路径，要求用户**输入 discard 确认**。"嗯，删了吧"不算确认。确认后清理 + `git branch -D`。
+**Discard path (only on explicit user request)**: list what will be permanently deleted — branch, commit list, worktree path — and require the user to **type `discard` to confirm**. "Yeah, get rid of it" is not confirmation. After confirmation: clean up + `git branch -D`.
 
-## 第 6 步：清理 worktree（仅选项 1 和已确认的丢弃）
+## Step 6: Clean up the worktree (Option 1 and confirmed discards only)
 
-- 普通仓库 → 无事可做
-- worktree 在 `.worktrees/` 或 `worktrees/` 下 → `git worktree remove "$WORKTREE_PATH" && git worktree prune`
-- **remove 被拒（有未提交/未跟踪文件）→ 绝不主动 --force**。先 `git status --porcelain -uall` 亮出风险，给用户三个选择：提交到分支 / 移到主仓库 / 删除（不可恢复）。执行后再删
-- 其他位置的 worktree → 属于宿主环境，原样保留
+- Normal repo → nothing to do
+- Worktree under `.worktrees/` or `worktrees/` → `git worktree remove "$WORKTREE_PATH" && git worktree prune`
+- **Removal refused (modified/untracked files) → never `--force` on your own initiative.** Show what's at stake with `git status --porcelain -uall` and offer three choices: commit to the branch / move into the main repo / delete (unrecoverable). Carry out the choice, then remove
+- Worktrees anywhere else → owned by the host environment, leave in place
 
 ## Red Flags
 
-| 念头 | 现实 |
-|------|------|
-| "他们显然想合并" | 整合是用户的决定。呈现菜单，等待 |
-| "这个功能他们做完了，顺手问下要不要丢弃" | 菜单就三项。丢弃只在用户明确说时发生 |
-| "PR 都建了，worktree 没用了" | PR 反馈要在那里面改。工作落地前它都在 |
-| "remove 被拒，--force 一下就完事" | 被拒 = 有文件只存在于那个 worktree。--force 是永久销毁。亮出来问 |
-| "基分支显然是 main" | 确认分叉点或问。合错基分支很贵 |
-| "push 被拒，force-push 就行" | 被拒 = 远程动了。先排查；force-push 只在用户明确要求时 |
+| Thought | Reality |
+|---------|---------|
+| "They obviously want it merged" | Integration is the user's decision. Present the menu and wait |
+| "They're done with this feature — I'll offer to discard" | The menu is three items. Discard happens only when the user asks in so many words |
+| "The PR is up, the worktree is clutter" | PR feedback gets fixed there. It stays until the work lands |
+| "Removal refused — `--force` finishes the job" | Refused means files exist only in that worktree. `--force` destroys them permanently. Show and ask |
+| "The base is obviously main" | Confirm the fork point or ask. Wrong-base merges are expensive |
+| "Push rejected — force-push will fix it" | Rejected means the remote moved. Investigate; force-push only on explicit user request |

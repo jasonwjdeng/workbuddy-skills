@@ -14,10 +14,11 @@
  *     `owner` must be outranked by the owner; descriptions must not be
  *     near-duplicates)
  *
- * Difference from upstream: this catalog is bilingual (zh `lean-*` + `-en`
- * twins), so prompts are scored with the Chinese-aware tokenizer in
- * lib/tokenizer.js, and a scoring pass lets only the prompt's own language
- * twin of the target family compete (see participantsFor in lib/evaluate.js).
+ * Difference from upstream: this catalog is bilingual (en `lean-*` + zh
+ * `lean-*-CN` twins), so prompts are scored with the Chinese-aware tokenizer
+ * in lib/tokenizer.js, and a scoring pass lets only the prompt's own
+ * language twin of the target family compete (see participantsFor in
+ * lib/evaluate.js).
  *
  * Usage:
  *   node ~/.workbuddy/skills/_evals/run-evals.js
@@ -165,7 +166,7 @@ function runExplain(prompt, skills, mirror) {
   const ranking = rankSkills(prompt, corpus, participants);
   const top = explainRanking(prompt, corpus, 8, participants);
   console.log(`Prompt: ${prompt}`);
-  console.log(`Language: ${lang}${mirror ? ` (mirror twins excluded: ${lang === 'zh' ? 'lean-*-en' : 'lean-* zh'})` : ''}\n`);
+  console.log(`Language: ${lang}${mirror ? ` (mirror twins excluded: other-language lean-* targets)` : ''}\n`);
   top.slice(0, 8).forEach((r, i) => {
     const terms = r.terms.length
       ? r.terms.map((t) => `${t.term}(${t.weight.toFixed(2)})`).join(' ')

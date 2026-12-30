@@ -1,60 +1,60 @@
 ---
 name: lean-implement
-description: 编排类 skill（user-invoked，仅用户拿着计划明确要求执行时启动，不自动触发）。按计划执行的开发流程：先批判性读计划，逐任务执行并逐个验证，阻塞就停下问而不是猜。触发词：按计划实现、开工、开始开发、implement、execute the plan。
+description: Orchestration skill (user-invoked — start only when the user brings a plan and explicitly asks to execute it, never auto-trigger). Plan execution workflow: review the plan critically, execute task by task with per-task verification, stop to ask instead of guessing when blocked. Triggers: implement the plan, start building, execute the plan, let's develop this.
 invocation: user
 ---
 
-# Lean Implement — 照计划做，阻塞就问
+# Lean Implement — Follow the Plan, Ask When Blocked
 
-## 调用层级
+## Invocation tier
 
-本 skill 是**编排类（user-invoked）**：只在用户拿着计划/设计明确要求执行时启动。可调用纪律类 skill（收尾必须进 lean-review；写码过程走 lean-tdd）；纪律类不会反向调用本 skill。
+This is an **orchestration skill (user-invoked)**: start only when the user brings a plan/design and explicitly asks to execute it. It may invoke discipline skills (wrap-up must go through lean-review; coding goes through lean-tdd); discipline skills never invoke this one back.
 
-**开场声明**："我正在按 lean-implement 执行这份计划。"
+**Opening line**: "I'm executing this plan with lean-implement."
 
-## 铁律
+## Iron rules
 
-1. **不在 main/master 上直接开工**，除非用户明确同意。
-2. **计划有疑问先提，不带着疑虑开工。**
-3. **阻塞就停下问，不许猜。** 猜测式推进 = 返工。
+1. **No implementation on main/master** without the user's explicit consent.
+2. **Raise plan concerns first — never start while doubting it.**
+3. **When blocked, stop and ask. Never guess.** Guessed progress is rework.
 
-## 第一步：批判性读计划
+## Step 1: Review the plan critically
 
-- 通读计划/设计文件，找出疑问、缺口、与现状的矛盾
-- 有疑问：列给用户，**等回答再动手**
-- 无疑问：把任务逐项建为 todo，开工
+- Read the plan/design end to end; find questions, gaps, and contradictions with current reality
+- Concerns: list them for the user and **wait for answers before starting**
+- No concerns: create one todo per task and begin
 
-## 第二步：逐任务执行
+## Step 2: Execute task by task
 
-对每个任务：
+For each task:
 
-1. 标记 in_progress
-2. **按计划步骤照做**，不即兴改步骤（发现计划有问题 → 回到"停下问"）
-3. 跑计划指定的验证命令
-4. 验证过 → 标记 completed（**逐个标记，不许攒到最后批量打钩**）
+1. Mark it in_progress
+2. **Follow the plan's steps exactly** — no improvising (if a step is wrong, that is a "stop and ask", not a workaround)
+3. Run the verification the plan specifies
+4. Verified → mark completed (**individually, never batch-complete at the end**)
 
-跳过指定验证 = 任务没完成。
+Skipping a specified verification = task not done.
 
-## 第三步：收尾
+## Step 3: Wrap up
 
-全部任务完成且验证过后，进入验证与评审流程（lean-review）：先跑全量验证拿证据，再按严重度评审 diff，然后才谈提交。
+After all tasks complete and verify, enter the verification and review workflow (lean-review): run full verification for evidence, review the diff by severity, and only then talk about committing.
 
-## 何时停下问（不是猜）
+## When to stop and ask (not guess)
 
-- 遇到阻塞：缺依赖、测试失败、指令看不懂
-- 计划有致命缺口，根本无法开始
-- 验证反复失败
-- 发现计划的方向本身要重想
+- Any blocker: missing dependency, failing test, unclear instruction
+- The plan has fatal gaps that prevent starting
+- Verification fails repeatedly
+- The plan's direction itself needs rethinking
 
-用户根据你的反馈更新了计划 → 回到第一步重新批判性读。**不要硬闯阻塞。**
+If the user updates the plan from your feedback → return to Step 1 and re-review. **Never force through a blocker.**
 
 ## Red Flags
 
-| 念头 | 现实 |
-|------|------|
-| "计划大概懂了，先干着" | 有疑问先问。带着疑虑开工是浪费 |
-| "这一步可以优化掉" | 照做。要改计划，先问用户 |
-| "全做完再统一标记" | 逐个标记。批量打钩 = 藏住中途失败 |
-| "验证跳了，下一步反正会测" | 跑指定验证。跳过即未完成 |
-| "main 上改快一点" | 先拿用户同意 |
-| "卡住了，先绕过去试试" | 停下问。绕过阻塞是给自己埋雷 |
+| Thought | Reality |
+|---------|---------|
+| "Roughly get the plan, just start" | Ask first. Starting with doubts wastes work |
+| "I can optimise this step away" | Follow it. Plan changes go through the user |
+| "Mark everything at the end" | Mark individually. Batch completion hides mid-flight failures |
+| "Skip the verification, the next step will test it" | Run the specified verification. Skipped = not done |
+| "Faster to just edit on main" | Get consent first |
+| "Blocked — let me route around it" | Stop and ask. Routing around a blocker buries a landmine |

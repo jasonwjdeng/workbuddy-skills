@@ -1,19 +1,19 @@
 {
   "skill_name": "lean-research",
-  "language": "zh",
+  "language": "en",
   "trigger": {
     "positive": [
-      { "prompt": "帮我调研一下港股红利 ETF 的费率结构", "top_k": 3 },
-      { "prompt": "查一下目前主流的向量数据库怎么选型，做个 deep dive", "top_k": 3, "note": "历史：2026-12-29 曾排 #2 输给 deep-research-engine（名字带 deep+research，词法天然占词）；该 skill 移除后回到 #1，保留作回归用例" },
-      { "prompt": "做一个行业分析：固态电池产业链上下游", "top_k": 3 },
-      { "prompt": "尽调一下这家公司的商业模式，给个证据充分的结论", "top_k": 3 },
-      { "prompt": "research 一下 PE 分位数据各家为什么算出来不一样", "top_k": 3, "note": "历史：同上，曾输给 deep-research-engine" }
+      { "prompt": "research the ETF fee structures across brokers", "top_k": 3 },
+      { "prompt": "deep dive into vector database pricing", "top_k": 3, "note": "历史：2026-12-29 曾排 #2 输给 deep-research-engine（名字带 deep+research，词法天然占词）；该 skill 移除后回到 #1，保留作回归用例" },
+      { "prompt": "investigate the competitive landscape for AI note apps", "top_k": 3 },
+      { "prompt": "due diligence on this company's business model", "top_k": 3 },
+      { "prompt": "look into why PE percentile calculations differ between vendors", "top_k": 3 }
     ],
     "negative": [
-      { "prompt": "帮我查一下这个 bug 是哪次提交引入的", "owner": "lean-debug" },
-      { "prompt": "把这篇论文做成一份可交互的 html 报告", "owner": "selfcontained-html-report" },
-      { "prompt": "教我学一下 Kafka 的原理，从入门开始", "owner": "lean-learn" },
-      { "prompt": "帮我写这个新功能，测试先行", "owner": "lean-tdd" }
+      { "prompt": "debug why this query got slow", "owner": "lean-debug" },
+      { "prompt": "teach me how vector indexes work", "owner": "lean-learn" },
+      { "prompt": "extract the numbers from this annual report PDF", "owner": "hk-annual-report-pdf-extract" },
+      { "prompt": "write tests for this parser first", "owner": "lean-tdd" }
     ]
   }
 }

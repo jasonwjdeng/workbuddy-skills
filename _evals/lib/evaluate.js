@@ -74,8 +74,8 @@ function loadCases(casesDir) {
 }
 
 /**
- * The catalog ships bilingual twins: `lean-debug` (zh) and `lean-debug-en`
- * (en) encode the same workflow. In a pure lexical proxy a Chinese prompt
+ * A catalog may ship bilingual twins (e.g. `lean-debug-CN` zh and
+ * `lean-debug` en) encoding the same workflow. In a pure lexical proxy a Chinese prompt
  * that contains one English loanword ("worktree", "review", "diff") rides
  * the shared ASCII tokens into the English twin and the ranking flips on
  * noise. So a scoring pass lets only the prompt's own language twin of the

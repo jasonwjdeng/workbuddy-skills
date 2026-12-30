@@ -1,68 +1,67 @@
 ---
 name: lean-review
-description: 个人开发自用的纪律类 skill（model-invoked，声称完成/提交前自动生效，不用于团队设计文档评审）：完成前验证与提交前评审，先跑验证拿证据再做结论，按严重度评审 diff。触发词：review、验证、检查、差不多了、提交前、做完了。
+description: Discipline skill (model-invoked — applies automatically before completion claims/commits). Verification before completion and pre-commit review: run fresh verification first, then review the diff by severity. Triggers: review, verify, double-check, ready to commit, almost done, looks finished.
 invocation: model
 ---
 
-# Lean Review — 先证据，后结论
+# Lean Review — Evidence Before Claims
 
-## 调用层级
+## Invocation tier
 
-本 skill 是**纪律类（model-invoked）**：声称完成/提交前自动生效，无需用户点名。不主动启动编排类 skill（lean-design / lean-implement）——评审发现需求级缺口时，如实报告，由用户决定是否回到个人设计流程；若实现受团队 `design-doc` 约束，则交团队回 `design-doc` 更新并重新确认，本 skill 不修改团队结论。
+This is a **discipline skill (model-invoked)**: it applies automatically before completion claims and commits — no explicit user request needed. It never launches orchestration skills (lean-design / lean-implement) on its own — requirement-level gaps found in review get reported as-is, and the user decides whether to re-enter the design flow.
 
-**适用范围**：个人开发的提交前自检，审代码 diff 与验证证据；不面向团队评审，也不替代团队签收。团队设计文档的评审走 `design-doc` 的只读评审模式。
+**Iron law: no completion claims without fresh verification evidence.** Confidence ≠ evidence.
 
-**铁律：没有刚跑的验证命令输出，不许说"好了/通过了/修好了"。** 信心 ≠ 证据。
+## Stack detection (once, before reviewing)
 
-## 技术栈检测（评审前，一次性）
+Scan project root for stack markers: `pom.xml`/`build.gradle` → Java, read `references/java-spring-boot.md`; `pyproject.toml`/`requirements.txt`/`setup.py`/`pytest.ini` → Python, **read `references/python-general.md` first**, and if dependencies include quant packages (vectorbt/pypfopt/akshare/baostock, etc.) **also read `python-quant.md`**. Check items by their ⚠️/◆/· pre-graded severity. No marker → skip. The project's AGENTS.md conventions take precedence.
 
-扫描项目根目录的栈标记：`pom.xml`/`build.gradle` → Java，读 `references/java-spring-boot.md`；`pyproject.toml`/`requirements.txt`/`setup.py`/`pytest.ini` → Python，**先读 `references/python-general.md`**，若依赖含 vectorbt/pypfopt/akshare/baostock 等量化包则**再叠加读** `python-quant.md`。按清单中的 ⚠️/◆/· 预分级逐项核对。未命中 → 跳过。项目 AGENTS.md 约定优先。
-
-## 门函数（任何完成类声称前）
+## The gate (before any completion-type claim)
 
 ```
-1. 识别：哪条命令能证明这个结论？
-2. 跑：完整跑一遍（新的、全量的，不是上次的结果）
-3. 读：看全输出、exit code、失败计数
-4. 对照：输出真的支持结论吗？——不支持就如实报告实际状态
-5. 只有之后：带着证据下结论
-跳任何一步 = 撒谎，不是验证。
+1. IDENTIFY: which command proves this claim?
+2. RUN: the full command, fresh (not last run's output)
+3. READ: full output, exit code, failure counts
+4. CHECK: does the output actually support the claim?
+   — if not, report the real status with evidence
+5. ONLY THEN: make the claim, with evidence
+Skipping any step is lying, not verifying.
 ```
 
-## 声称与证据对照
+## Claims and their evidence
 
-| 声称 | 需要的证据 | 不够的 |
-|------|-----------|--------|
-| 测试通过 | 测试命令输出 0 失败 | 上次跑过、"应该能过" |
-| 构建成功 | 构建命令 exit 0 | linter 过了（linter 不查编译） |
-| bug 修好 | 原始症状命令现在过 | 代码改了（改 ≠ 修） |
-| 回归测试有效 | 红绿回环验证过 | 测试跑过一次绿了 |
-| agent 完成 | 自己看 VCS diff 核实 | agent 自述"成功" |
-| 需求达成 | 逐条核对需求清单 | 测试全绿（绿 ≠ 需求齐） |
+| Claim | Requires | Not sufficient |
+|-------|----------|----------------|
+| Tests pass | Test command output: 0 failures | A previous run, "should pass" |
+| Build succeeds | Build command: exit 0 | Linter clean (lint ≠ compilation) |
+| Bug fixed | The original-symptom command now passes | Code changed (changed ≠ fixed) |
+| Regression test works | Red-green cycle verified | Test passed once |
+| Agent completed | Your own VCS diff inspection | Agent reports "success" |
+| Requirements met | Line-by-line checklist against the spec | All tests green (green ≠ complete) |
 
-**回归测试红绿回环**：写测试 → 跑（过）→ 回退修复 → 跑（必须红）→ 恢复修复 → 跑（过）。缺中间两步的"回归测试"不可信。**纯结构重构（行为不变）例外**：不要求回退业务修复，改为提供「测试在当前结构下全绿 + 人为破坏一处逻辑/边界（在隔离副本或临时改动后立即还原）或 `mutator` 变异体被测试杀死」的红绿证据；表征测试在重构前就钉住原输出且重构后不变也是核心证据。
+**Regression test red-green loop**: write test → run (pass) → revert the fix → run (must FAIL) → restore the fix → run (pass). A "regression test" missing the middle steps is not trustworthy. **Exception for pure structural refactors (behavior unchanged)**: instead of reverting a bug fix, show green tests on the refactored code plus red evidence that the tests catch broken behavior — e.g. a deliberate logic/boundary mutation (in an isolated copy, or reverted immediately after verifying) or killed mutants via `mutator`. Characterization tests pinned green before the refactor and still asserting the same outputs after it are core evidence.
 
-## 提交前评审（commit / PR 前）
+## Pre-commit review (before commit / PR)
 
-对着**原始需求或设计**做两轴评审，一条消息输出，按严重度排序：
+Two axes against the **original requirement or design**, reported in one message, ordered by severity:
 
-1. **合规轴**：diff 是否忠实实现了需求 / spec？若存在团队 `design-doc`，以其中 FR / NFR / 验收与回滚要求为基线；个人 `lean-design` 结论只作实现对齐，不替代团队文档。逐条核对，报告缺口。
-2. **质量轴**：是否违反项目约定与常识（错误处理、安全、命名、测试覆盖）？
+1. **Compliance**: does the diff faithfully implement the spec? Check line by line, report gaps.
+2. **Quality**: violations of project conventions and common sense (error handling, security, naming, test coverage)?
 
-分级报告：**Critical**（阻塞，不解决不提交）/ **Major**（建议本次解决）/ **Minor**（可留 follow-up）。只报告真实发现，不凑数。
+Severity report: **Critical** (blocking — no commit until resolved) / **Major** (fix this round) / **Minor** (follow-up is fine). Report only real findings; never pad the list.
 
-## 适用时机（永远）
+## When to apply (always)
 
-在任何以下动作之前：成功/完成类措辞、表达满意（"搞定了！"）、commit、push、建 PR、标任务完成、派子 agent 之后的验收。规则覆盖原话、同义改写和一切暗示成功的表述。
+Before any of: success/completion wording, expressions of satisfaction ("Done!", "Great!"), commit, push, PR creation, marking a task complete, or accepting delegated agent work. The rule covers exact phrases, paraphrases, and any implication of success.
 
 ## Red Flags
 
-| 念头 | 现实 |
-|------|------|
-| "应该没问题" | 跑验证 |
-| "我有信心" | 信心 ≠ 证据 |
-| "就这一次" | 没有例外 |
-| "linter 过了" | linter ≠ 编译器 |
-| "agent 说成功了" | 独立核实 diff |
-| "局部检查够了" | 局部证明不了整体 |
-| "累了，想收工" | 疲劳不是豁免理由 |
+| Thought | Reality |
+|---------|---------|
+| "Should work now" | RUN the verification |
+| "I'm confident" | Confidence ≠ evidence |
+| "Just this once" | No exceptions |
+| "Linter passed" | Linter ≠ compiler |
+| "The agent said success" | Verify the diff independently |
+| "Partial check is enough" | Partial proves nothing |
+| "I'm tired, let's wrap up" | Exhaustion is not an exemption |

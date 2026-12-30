@@ -1,24 +1,24 @@
-# Python 量化测试参考
+# Python quant test reference
 
-> lean-tdd 的技术栈补充。仅在检测到量化/数据类 Python 项目时加载。
+> lean-tdd stack supplement. Load only when a quant/data Python project is detected.
 
-## 检测标记
+## Detection markers
 
-`pyproject.toml` / `requirements.txt` + 依赖中出现 vectorbt / pypfopt / akshare / baostock / pandas / numpy → 本参考生效。
+`pyproject.toml` / `requirements.txt` with vectorbt / pypfopt / akshare / baostock / pandas / numpy in dependencies → this reference applies.
 
-## 核心原则：确定性优先
+## Core principle: determinism first
 
-金融测试最大的敌人是"看起来过了其实数据变了"。
+The biggest enemy in financial testing is "passed, but the data moved."
 
-- **行情数据一律用 fixture**：合成 OHLCV（固定 seed 的 `np.random` 或手写的 CSV fixture），测试里禁止真实调用 akshare/baostock——数据源 mock 在边界上
-- 时间序列断言用 `pd.testing.assert_frame_equal` / `assert_series_equal`，浮点用 `np.isclose` / `assert_allclose`（明确 rtol/atol）
-- 索引时区统一（UTC），跨源数据合并前先对齐日历
+- **All market data comes from fixtures**: synthetic OHLCV (fixed-seed `np.random` or hand-written CSV fixtures). Never call akshare/baostock in tests — mock data sources at the boundary
+- Assert time series with `pd.testing.assert_frame_equal` / `assert_series_equal`; floats with `np.isclose` / `assert_allclose` (explicit rtol/atol)
+- Unify index timezones (UTC); align calendars before merging cross-source data
 
-## RED 的写法
+## Writing the RED test
 
 ```python
 def test_rebalance_triggers_on_5pct_drift():
-    prices = load_fixture("three_etf_2024.csv")  # 合成确定性数据
+    prices = load_fixture("three_etf_2024.csv")  # synthetic deterministic data
     portfolio = RiskParityPortfolio(target_weights={"csi300": 0.41, "gold": 0.30, "nasdaq": 0.29})
 
     events = portfolio.rebalance_events(prices, threshold=0.05)
@@ -27,23 +27,23 @@ def test_rebalance_triggers_on_5pct_drift():
     assert events.iloc[0].asset == "gold"
 ```
 
-## 量化特有的反模式（Red Flags 追加）
+## Quant-specific anti-patterns (append to Red Flags)
 
-| 症状 | 根因方向 |
-|------|----------|
-| 回测结果好得离谱 | **前视偏差**：信号用了 T 日收盘价却在 T 日成交；权重计算泄漏了未来数据 |
-| 样本内/外表现断崖 | 过拟合：参数在全样本上调优；应有 walk-forward 测试断言 OOS 衰减在可接受范围 |
-| 测试随机挂 | 没钉 seed；或字典/集合迭代序影响结果 |
-| NaN 悄悄传播 | 数据缺口没显式处理：`dropna()` 吞掉问题 vs 显式断言缺口率 |
-| 权重和 ≠ 1 | 归一化时机错误；优化器失败时静默回退等权——失败要显式抛出 |
+| Symptom | Likely root cause |
+|---------|-------------------|
+| Backtest results too good to be true | **Lookahead bias**: signal uses the T-day close but trades on T; weights leaked future data |
+| In-sample vs out-of-sample cliff | Overfitting: parameters tuned on the full sample; a walk-forward test should assert OOS decay stays within bounds |
+| Randomly failing tests | Seed not pinned; or dict/set iteration order leaking into results |
+| NaN silently propagating | Data gaps not handled explicitly: `dropna()` swallowing the problem vs asserting gap rates |
+| Weights sum ≠ 1 | Normalization at the wrong point; optimizer failure silently falling back to equal weights — failures must raise |
 
-## 优化器/ML 测试
+## Optimizer / ML tests
 
-- pypfopt 优化结果：断言权重和≈1、无负权重（除非允许做空）、边界资产权重的符号
-- sklearn 管线：`Pipeline` 整体 fit/transform 各跑一次，断言形状与无泄漏（fit 只用训练段）
-- 随机算法（种子树/优化迭代）测试两类：(a) 同 seed 可复现 (b) 收敛断言放宽松区间
+- pypfopt results: assert weights sum ≈ 1, no negative weights (unless shorting allowed), sign of boundary-asset weights
+- sklearn pipelines: fit/transform the whole `Pipeline` once each; assert shapes and no leakage (fit on the training segment only)
+- Stochastic algorithms get two test classes: (a) same seed reproduces, (b) convergence asserted against a loose interval
 
-## 性能
+## Performance
 
-- 全量历史回测不进单元测试；用小窗口 fixture（如 60 个交易日）
-- 慢集成测试标 `@pytest.mark.slow`，默认跳过，发版前跑
+- Full-history backtests do not belong in unit tests; use small-window fixtures (e.g. 60 trading days)
+- Mark slow integration tests `@pytest.mark.slow`, skipped by default, run before releases

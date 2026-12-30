@@ -1,20 +1,19 @@
 {
   "skill_name": "lean-tdd",
-  "language": "zh",
+  "language": "en",
   "trigger": {
     "positive": [
-      { "prompt": "给 UserService 加一个按手机号查用户的方法，用 tdd 来做", "top_k": 3 },
-      { "prompt": "帮我把订单导出 CSV 这个功能实现了，先写失败测试", "top_k": 3 },
-      { "prompt": "给这个价格计算器补上折扣规则的测试，测试先行", "top_k": 3 },
-      { "prompt": "我要重构这个类，先写测试保护一下再改", "top_k": 3 },
-      { "prompt": "新增一个校验逻辑：邮箱格式不合法要拒绝，写测试驱动实现", "top_k": 3 },
-      { "prompt": "test first：给支付回调加幂等处理", "top_k": 3 }
+      { "prompt": "implement user export as CSV, test first", "top_k": 3 },
+      { "prompt": "add a failing test for this bug, then make it pass", "top_k": 3 },
+      { "prompt": "write tests for the pricing calculator before the discount rule", "top_k": 3 },
+      { "prompt": "I want to refactor the order service, start with tests", "top_k": 3 },
+      { "prompt": "tdd: add email validation to the signup endpoint", "top_k": 3 }
     ],
     "negative": [
-      { "prompt": "这个单测一跑就报错，帮我看看为什么失败", "owner": "lean-debug" },
-      { "prompt": "提交前帮我 review 一下这次 diff", "owner": "lean-review" },
-      { "prompt": "这个功能接口怎么设计比较好，先出个方案", "owner": "lean-design" },
-      { "prompt": "帮我算一下这个方法的 CRAP 分数", "owner": "crapper" }
+      { "prompt": "the test suite is red and I don't know why, debug it", "owner": "lean-debug" },
+      { "prompt": "review the diff before commit, I think I'm done", "owner": "lean-review" },
+      { "prompt": "what architecture should this API use? plan it before coding", "owner": "lean-design" },
+      { "prompt": "calculate the CRAP score for this method", "owner": "crapper" }
     ]
   }
 }

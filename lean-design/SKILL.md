@@ -1,74 +1,72 @@
 ---
 name: lean-design
-description: 个人开发自用的轻量设计前置流程（user-invoked，不面向团队评审，不自动产出团队设计文档）：用户要做新功能/新项目/修改现有代码并主动要求设计或对齐时，先完成分类、批量需求澄清和一次确认再写代码。需要团队设计分析时另用 design-doc。触发词：设计、方案、架构、做个/构建/实现 X、brainstorm、规划。
+description: Orchestration skill (user-invoked — start only on explicit user request, never auto-trigger). Lean design-first workflow: when the user asks to build/create/implement something and explicitly wants design alignment first — classify, batch-clarify, get one approval, then code. Triggers: design, spec, architecture, brainstorm, "let's build X", plan this.
 invocation: user
 ---
 
-# Lean Design — 轻量设计前置
+# Lean Design — Design-First, Lightly
 
-## 调用层级
+## Invocation tier
 
-本 skill 是**编排类（user-invoked）**：只在用户明确要求时启动。任务看起来适合但用户没点名时，先问一句"要走 lean-design 吗？"，不自动开始追问。编排类可调用纪律类 skill（lean-tdd / lean-debug / lean-review）；纪律类不会反向调用本 skill。
+This is an **orchestration skill (user-invoked)**: start only when the user explicitly asks. If the task looks like a fit but the user hasn't named it, ask "want to run lean-design?" instead of auto-starting an interrogation. Orchestration skills may invoke discipline skills (lean-tdd / lean-debug / lean-review); discipline skills never invoke this one back.
 
-**适用范围**：本流程只服务个人开发自用，全程只与用户本人交互，不引入评审人、会签、截止日期等团队字段。需要产出给团队评审的 Design Doc 时，另用 `design-doc`；本流程不自动生成团队文档，也不把这里的个人确认当成团队签收。
+Align before writing code. Two iron rules throughout:
 
-写代码之前，先完成一次快速对齐。全程遵循两条铁律：
+1. **The approval gate fires once.** Present the design → user explicitly agrees → only then build. No second stop.
+2. **Ceremony scales with the task; approval never scales.** A small task's design may be two sentences, but it must be confirmed.
 
-1. **审批门只停一次**：呈现设计 → 用户明确同意 → 才动手。没有第二次停顿。
-2. **仪式随任务缩放，审批不缩放**：小任务可以只有两句话的设计，但必须被确认。
+## Step 1: Classify (announce first, user can override)
 
-## 第一步：分类（先宣布，可被否决）
+Before anything, classify the request and **say the classification out loud**:
 
-动手前先给任务定级，并**说出来**让用户可以纠正：
+- **Spike**: a feasibility question ("can we…", "let's try…"). The output is an answer, not code you keep. Say what you'll try in 2-3 sentences; a nod starts the probe. Label anything built as throwaway.
+- **Bounded**: a change to a flow that **already exists in this repo** (a flag, a small endpoint, a one-file fix). If there is no existing flow to change, it is not bounded.
+- **Architectural**: new projects, new subsystems, changes to interfaces others depend on.
 
-- **Spike（探针）**：可行性问题（"能不能…"、"先试试…"）。产出是答案不是代码。2-3 句话说清要试什么，用户点头即查。产出的任何代码都标记为一次性。
-- **Bounded（有界）**：改的是**这个仓库里已存在的流程**（加个开关、小接口、单文件修复）。没有现成流程可改的不算 bounded。
-- **Architectural（架构）**：新项目、新子系统、改组件间接口或别人依赖的行为。
+When in doubt, take the heavier path. **The ratchet is one-way**: hidden complexity discovered mid-task means stop, announce, and step up. No downgrades.
 
-拿不准时取重的一档。**棘轮单向**：中途发现隐藏复杂度，立刻停下宣布升档；没有降档。
+## Step 2: Batch clarification (bounded & architectural)
 
-## 第二步：批量澄清（bounded 与 architectural）
+**Domain question banks (optional)**: detect the project stack (`pom.xml`/`build.gradle` + k8s manifests or Spring deps → `references/k8s-spring.md`; vectorbt/pypfopt/akshare etc. → `references/quant.md`). On a hit, use the matching question bank as candidate frontier questions — pick what fits, don't ask everything.
 
-**领域问题库（可选）**：检测项目技术栈（`pom.xml`/`build.gradle` + k8s 清单或 Spring 依赖 → `references/k8s-spring.md`；vectorbt/pypfopt/akshare 等 → `references/quant.md`），命中则把对应问题库作为候选前沿——按任务选用，不必全问。
+Model the design as a **decision tree**: every decision branches into the decisions that hang off it. Each round, ask only the **frontier** — questions whose prerequisites are already settled. Rules:
 
-把设计决策建模为**决策树**，每轮只问"前沿"——前置决策已就绪、现在就能问的问题。规则：
-
-- **一轮问完整个前沿**。每题编号，并**附上你的推荐答案**（用户的任务是判断推荐对不对，不是从零想答案）。
-- **事实自己查，决策留给用户**：需要看文件、跑命令、查文档的问题，自己去查，不拿去问用户。正在查的事实只阻塞依赖它的下游问题，其余照问。
-- 用户答完一轮，重算前沿，问下一轮。**前沿清空 = 共识达成**，不许有任何"默认就这样吧"的未决分支。
+- **Ask the whole frontier in one round.** Number each question and **attach your recommended answer** — the user's job is to judge your recommendation, not to invent answers from scratch.
+- **Facts are yours to find; decisions are the user's.** Never ask the user anything you can look up (files, commands, docs). A pending lookup only blocks the questions downstream of it — ask the rest of the frontier now.
+- After each round of answers, recompute the frontier. **Frontier empty = shared understanding reached.** No silently assumed branches allowed.
 
 ```
-❓ Q1 - <标题>：<问题正文，可含选项>
-➡️ 推荐：<你的答案 + 一句理由>
+❓ Q1 - <title>: <question body, may include options>
+➡️ Recommend: <your answer + one-line rationale>
 
 ❓ Q2 - …
-➡️ 推荐：…
+➡️ Recommend: …
 ```
 
-## 第三步：呈现设计（一次性）
+## Step 3: Present the design (one message)
 
-前沿清空后，**一条消息**呈现完整设计，按任务级别取深度：
+Once the frontier is empty, present the complete design **in a single message**, scaled to the task:
 
-- **Bounded**：几句话——改什么文件、什么思路、怎么验证。
-- **Architectural**：覆盖架构、组件、数据流、错误处理、测试各一小节；如有多个合理方案，给 2-3 个带权衡的选项 + 明确推荐（用户偏好编号选择）。
+- **Bounded**: a few sentences — which files change, the approach, how it gets verified.
+- **Architectural**: short sections covering architecture, components, data flow, error handling, and testing; where multiple approaches are plausible, give 2-3 options with trade-offs and a clear recommendation (the user prefers numbered choices).
 
-然后**停下等确认**。用户说 yes 才动手；有异议就改了再呈现一次。呈现设计和动手写代码不允许出现在同一口气里。
+Then **stop and wait for approval**. Build only on an explicit yes; on objections, revise and re-present. Never present the design and start coding in the same breath.
 
-## 第四步：收尾
+## Step 4: Wrap up
 
-- **Spike**：报告结论（推荐 + 依据），代码标注一次性。
-- **Bounded**：确认后直接进入正常开发流程（测试先行）。
-- **Architectural**：默认不写设计文档，直接开工。个人自用无需落盘；需要团队评审或项目已有团队 spec 约定时，由用户显式改用 `design-doc` 产出团队文档，本流程不自动生成，也不要求团队评审遵循这里的一次确认门。
+- **Spike**: report findings (recommendation + evidence); label any code as throwaway.
+- **Bounded**: after approval, proceed with the normal development workflow (tests first).
+- **Architectural**: by default, skip the design document and start building; write one only when the user asks (or the project has a spec convention), to `docs/specs/YYYY-MM-DD-<topic>-design.md`, and commit it.
 
-不强制交接任何后续流程；需要团队对齐时，由用户显式启动 `design-doc`，本流程只提供个人探索结论作为输入。
+No forced handoff to any downstream workflow.
 
 ## Red Flags
 
-| 念头 | 现实 |
-|------|------|
-| "太简单了，直接做" | 简单意味着设计只有两句话，不是没有设计 |
-| "我先开始做，用户在看方案" | 呈现 ≠ 批准。停下 |
-| "分节给用户确认更稳" | 审批门只停一次。整条消息呈现，一次确认 |
-| "这个事实问用户最快" | 事实自己查。用户只做决策 |
-| "差不多了，剩下的边做边定" | 前沿没清空就是没对齐。问完再动 |
-| "变复杂了，但快完了" | 停下，升档，宣布 |
+| Thought | Reality |
+|---------|---------|
+| "Too simple to need a design" | Simple means a two-sentence design, not no design |
+| "I'll start while they read the plan" | Presented ≠ approved. Stop |
+| "Section-by-section approval is safer" | The gate fires once. One message, one approval |
+| "Asking the user for this fact is fastest" | Look it up yourself. Users make decisions |
+| "Close enough, we'll decide the rest as we go" | An unsettled frontier is misalignment. Finish the tree |
+| "It grew, but we're almost done" | Stop, step up a path, say so |

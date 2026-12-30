@@ -1,48 +1,48 @@
 ---
 name: lean-worktree
-description: 纪律类 skill（model-invoked）。开始需要隔离的功能开发或执行实施计划前使用：先检测是否已在隔离环境，再用原生工具或 git worktree 创建隔离工作区，跑通基线测试后才开工。触发词：worktree、隔离工作区、新分支开发。
+description: Discipline skill (model-invoked). Use before starting feature work that needs isolation or before executing an implementation plan — detect existing isolation first, then native tools, then git worktree fallback, and verify a clean test baseline before starting. Triggers: worktree, isolated workspace, new branch for this feature.
 invocation: model
 ---
 
-# Lean Worktree — 隔离开工
+# Lean Worktree — Isolate Before You Start
 
-**核心原则：先检测，再原生，最后 git。绝不和 harness 对着干。**
-**开场声明**："我正在用 lean-worktree 建立隔离工作区。"
+**Core principle: detect first, native second, git last. Never fight the harness.**
+**Opening line**: "I'm setting up an isolated workspace with lean-worktree."
 
-## 第 0 步：检测现有隔离（必做，不许目测）
+## Step 0: Detect existing isolation (mandatory — never eyeball it)
 
 ```bash
 GIT_DIR=$(cd "$(git rev-parse --git-dir)" && pwd -P)
 GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
-git rev-parse --show-superproject-working-tree 2>/dev/null   # 有输出 = 在 submodule 里，按普通仓库处理
+git rev-parse --show-superproject-working-tree 2>/dev/null   # output = submodule; treat as normal repo
 ```
 
-- `GIT_DIR != GIT_COMMON` 且非 submodule → **已在 worktree 中**，跳到第 2 步，绝不嵌套创建
-- 普通仓库 → 用户没声明过偏好的话，先问一句再建：
-  > "要我建一个隔离 worktree 吗？可以保护当前分支不被改动。"
-  用户拒绝 → 原地工作，跳到第 2 步
+- `GIT_DIR != GIT_COMMON` and not a submodule → **already in a worktree** — skip to Step 2, never nest another
+- Normal repo → unless the user has already declared a preference, ask first:
+  > "Want me to set up an isolated worktree? It protects your current branch from changes."
+  If they decline → work in place, skip to Step 2
 
-## 第 1 步：创建（按此顺序）
+## Step 1: Create (in this order)
 
-1. **原生工具优先**：harness 提供 worktree 工具（`EnterWorktree`、`/worktree` 命令等）就用它——它管目录、分支和清理。绕过它用 `git worktree add` 会产生 harness 看不见的幽灵状态
-2. **git 兜底**（无原生工具时）：
-   - 目录：用户声明 > 已有 `.worktrees/` 或 `worktrees/`（两个都有用 `.worktrees/`）> 默认新建 `.worktrees/`
-   - **必须验证被 gitignore**：`git check-ignore -q .worktrees`；没忽略就先加进 .gitignore 并提交（否则整个 worktree 会被提交进仓库）
+1. **Native tools first**: if the harness offers one (`EnterWorktree`, a `/worktree` command, etc.), use it — it owns placement, branching, and cleanup. Bypassing it with `git worktree add` creates phantom state the harness can't see or manage
+2. **Git fallback** (no native tool):
+   - Directory: user-declared > existing `.worktrees/` or `worktrees/` (if both, `.worktrees/` wins) > default new `.worktrees/`
+   - **Must verify it's gitignored**: `git check-ignore -q .worktrees`; if not, add to .gitignore and commit first (otherwise the whole worktree gets committed into the repo)
    - `git worktree add .worktrees/<branch> -b <branch> && cd .worktrees/<branch>`
-   - 权限被拒（沙箱）→ 告知用户，原地工作
+   - Permission denied (sandbox) → tell the user, work in place
 
-## 第 2 步：项目初始化 + 基线测试
+## Step 2: Project setup + baseline tests
 
-按项目类型装依赖（package.json → npm install；pyproject/requirements → pip；pom.xml → Maven 跳过依赖检查直接编测试）。然后**跑全量测试确认基线干净**：
+Install deps by project type (package.json → npm install; pyproject/requirements → pip; pom.xml → Maven). Then **run the full test suite to confirm a clean baseline**:
 
-- 绿 → 报告：`工作区就绪 <路径>，测试全过（N 个），可以开工 <功能名>`
-- 红 → 报告失败，问用户：继续还是先把基线修绿。**脏基线上开工，之后每个失败都无法归因**
+- Green → report: `Workspace ready at <path>, tests passing (N), ready to implement <feature>`
+- Red → report failures and ask: proceed or fix the baseline first. **Starting on a dirty baseline makes every later failure unattributable**
 
 ## Red Flags
 
-| 念头 | 现实 |
-|------|------|
-| "明显不在 worktree 里，不用查" | 跑第 0 步。harness 建的隔离和 submodule 都能骗过目测 |
-| "git worktree add 比找原生工具快" | 绕过原生工具是头号错误——它产生的状态 harness 无法管理 |
-| "目录肯定已经被忽略了" | 跑 git check-ignore。没忽略 = 整个目录进仓库 |
-| "工作区是新的，基线测试可以等等" | 脏基线让后续所有失败无法归因。现在就跑 |
+| Thought | Reality |
+|---------|---------|
+| "Obviously not in a worktree, skip the check" | Run Step 0. Harness-created isolation and submodules both fool eyeballing |
+| "git worktree add is quicker than hunting for a native tool" | Bypassing the native tool is the #1 mistake — it creates state the harness can't manage |
+| "The directory is surely ignored already" | Run git check-ignore. Unignored = the entire tree lands in the repo |
+| "Fresh workspace, baseline tests can wait" | A dirty baseline makes every later failure ambiguous. Run them now |

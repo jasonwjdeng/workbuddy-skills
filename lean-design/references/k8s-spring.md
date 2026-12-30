@@ -1,39 +1,39 @@
-# K8s / Spring Boot 服务领域问题库
+# K8s / Spring Boot service domain question bank
 
-> lean-design 的领域补充。检测到 K8s/Spring 服务端项目（pom.xml/build.gradle + k8s 清单或 Spring 依赖）时，把下列问题作为批量澄清的候选前沿——按任务选用；每题仍附你的推荐答案。
+> lean-design domain supplement. When a K8s/Spring service project is detected (pom.xml/build.gradle + k8s manifests or Spring dependencies), use the following as candidate frontier questions during batch clarification — pick what fits the task; still attach your recommended answer to each.
 
-## 一致性与写模型
+## Consistency and write model
 
-- 写者数量：单写者还是多写者？谁是权威副本？（推荐：单写者 + 其余只读副本，冲突面最小）
-- 一致性要求：读己之写？单调读？最终一致可接受窗口？
-- 选主方式：K8s Lease / DB leader_lease 表 / 外部协调？（推荐：DB leader_lease——不引入新依赖）
+- Writer count: single writer or multi-writer? Which replica is authoritative? (Recommend: single writer + read-only replicas — smallest conflict surface)
+- Consistency requirements: read-your-writes? Monotonic reads? Acceptable eventual-consistency window?
+- Leader election: K8s Lease / DB leader_lease table / external coordinator? (Recommend: DB leader_lease — no new dependency)
 
-## 状态与存储
+## State and storage
 
-- 有状态还是无状态？状态放 DB / 对象存储 / 本地盘？（推荐：能无状态就无状态；大文件对象存储 + DB 元数据）
-- 迁移策略：Flyway 版本化？向后兼容（expand-then-contract）？
-- 缓存：要不要？失效策略？（推荐：先不要，性能证据驱动再加）
+- Stateful or stateless? State in DB / object storage / local disk? (Recommend: stateless where possible; large files in object storage + DB metadata)
+- Migration strategy: Flyway versioned? Backwards-compatible (expand-then-contract)?
+- Caching: needed at all? Invalidation policy? (Recommend: not yet — add only with performance evidence)
 
-## 部署与弹性
+## Deployment and resilience
 
-- 副本数与 PDB？滚动策略（maxSurge/maxUnavailable）？
-- 资源 requests/limits：JVM 堆与容器 limit 的比例？（推荐：Xmx = limit 的 50-75%，留堆外）
-- 优雅停机：preStop + terminationGracePeriodSeconds 够不够覆盖最长请求？
-- 降级与超时：下游调用的超时/重试/熔断预算？
+- Replica count and PDB? Rolling strategy (maxSurge/maxUnavailable)?
+- Resource requests/limits: JVM heap vs container limit ratio? (Recommend: Xmx = 50-75% of limit, leave room for off-heap)
+- Graceful shutdown: do preStop + terminationGracePeriodSeconds cover the longest request?
+- Degradation and timeouts: timeout/retry/circuit-breaker budgets for downstream calls?
 
-## 故障与运维
+## Failure and operations
 
-- 故障域：单 AZ 挂掉的影响？跨 DC 需求？
-- OOM 语义：OOMKilled 与 JVM OOM 的处置路径分别是什么？dump 怎么留存？
-- 值班能自助吗：日志/trace/metrics 三支柱覆盖到哪个程度？
+- Failure domains: impact of losing one AZ? Cross-DC requirements?
+- OOM semantics: separate handling paths for OOMKilled vs JVM OOM? How are dumps preserved?
+- On-call self-service: how complete are the logs/traces/metrics pillars?
 
-## 安全与鉴权
+## Security and auth
 
-- 调用方身份：K8s SA TokenReview / mTLS / 网关？
-- 密钥管理：Secret 挂载 vs 外部密钥服务？轮换策略？
-- 出网策略：egress 白名单？
+- Caller identity: K8s SA TokenReview / mTLS / gateway?
+- Secrets management: mounted Secrets vs external secret store? Rotation policy?
+- Egress policy: allowlist?
 
-## 可观测性
+## Observability
 
-- 指标：RED（请求）还是 USE（资源）？核心 SLO 是什么？
-- 告警分级：什么算 P1？谁在什么时间收到？
+- Metrics: RED (requests) or USE (resources)? What is the core SLO?
+- Alert grading: what counts as P1? Who gets paged when?
