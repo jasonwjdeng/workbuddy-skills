@@ -15,12 +15,12 @@ node ~/.workbuddy/skills/_evals/run-evals.js --verbose    # 附每个 skill 的�
 node ~/.workbuddy/skills/_evals/run-evals.js --explain "这个 bug 帮我修一下"   # 看单条 prompt 的排名与命中的词
 node ~/.workbuddy/skills/_evals/run-evals.js --update-baseline                 # 把当前 rank-1 写入 baseline（有 error 会拒绝）
 node ~/.workbuddy/skills/_evals/run-evals.js --min-rank1 95                    # 临时覆盖下限
-node --test ~/.workbuddy/skills/_evals/test/run-evals.test.js                  # 13 个单元/冒烟测试
+node --test ~/.workbuddy/skills/_evals/test/run-evals.test.js                  # 17 个单元/冒烟测试
 ```
 
 退出码：`0` 通过，`1` 评测失败，`2` 用法错误。
 
-其它选项：`--skills-dir <dir>`（对 `~/.workbuddy/skills-backup/...` 快照跑对比）、`--cases-dir <dir>`、`--baseline <file>`、`--no-mirror`（关闭中英双胞胎隔离，见下）、`--json`。
+其它选项：`--skills-dir <dir>`（对 `~/.workbuddy/skills-backup/...` 快照跑对比）、`--cases-dir <dir>`、`--baseline <file>`、`--mirror` / `--no-mirror`（强制开/关中英双胞胎隔离；默认自动探测，只有目录里同时存在 `-CN` 双胞胎时才启用）、`--json`。
 
 ## 目录
 
@@ -32,7 +32,7 @@ _evals/
 │   ├── frontmatter.js      SKILL.md frontmatter 读取（引号/冒号/块标量/CRLF）
 │   ├── tokenizer.js        英文词干化 + 中文二元组分词 + TF‑IDF 排序 + 语言判定
 │   └── evaluate.js         纯逻辑：覆盖检查、正/负例、碰撞检测、rank-1 下限
-├── cases/<skill>.json      10 个 lean-* 各一份
+├── cases/<skill>.json      10 个 lean-* + 7 个 model 工具技能（deslop/crapper/dryer/mutator/x-tweet-fetcher/yuque-lakebook-parse/english-speaking-coach）
 └── test/run-evals.test.js  node:test 单元/冒烟测试
 ```
 
@@ -40,18 +40,21 @@ _evals/
 
 | 检查 | 规则 |
 |---|---|
-| 覆盖 | 每个 `lean-*` skill 必须有 `cases/<name>.json`；case 的 `skill_name` 必须等于文件名；至少 3 正例 + 2 负例 |
+| 目录契约 | `name` == 目录名；`invocation` 必填且为 `model`/`user`；`user` 必带 `disable-model-invocation: true`，`model` 不得带；description ≤ 1024 字符；`../` 链接可解析；反引号 `/命令` 必须指向已装技能（否则 warning） |
+| 覆盖 | 每个 `lean-*` skill 必须有 `cases/<name>.json`；case 的 `skill_name` 必须等于文件名；至少 3 正例 + 2 负例；有 case 的非 `lean-*` 技能同样受检 |
+| 提示词质量 | 正例 prompt 的 token 有 ≥90% 直接来自 description 时 warning（防止把触发词整句抄进 case）；≥4 个 token 才判 |
+| 盲区提示 | 合并成一条 warning 列出「`invocation: model` 但没有 case」的技能 |
 | 正例 | prompt 必须让目标 skill 排进 `top_k`（默认 3）且得分 > 0。只有排 #1 才计入 rank‑1 率；落在 top_k 内但非 #1 会以 `·` 列出并扣 rank‑1 |
 | 负例 | 目标 skill 不得排 #1（防描述过宽）。若带 `owner`，则该 `owner` 必须排在目标之前且得分 > 0（防止「两边都没命中」的空过） |
 | 碰撞 | 目录内任意两两 description 余弦 ≥ 0.75 报错，≥ 0.50 警告 |
 | 棘轮 | rank‑1 率低于 `baseline.json` 的 `min_rank1` 报错 |
 
-参与**竞争**的是 `~/.workbuddy/skills/*/SKILL.md` 全部 27 个 skill（均带可读 description）。只有 `lean-*` 需要自己的 case；其它 skill（design-doc、deslop、crapper、mutator…）是干扰项/负例 owner。
+参与**竞争**的是 `~/.workbuddy/skills/*/SKILL.md` 全部 37 个 skill（均带可读 description）。`lean-*` 强制要 case；其它 model 技能可选补 case（补了就以同样严格度受检），没有 case 的 `invocation: user` 技能（design-doc、unslop、bro…）和本地私有技能作为干扰项/负例 owner 参与。
 
 ## 与上游不同的两点适配
 
 1. **中文分词**：英文走上游同款流程（停用词、轻词干、别名折叠 `configs→configuration`）；CJK 按**二元组**（`c:调研`、`c:查一`）入词表，并过滤 `怎么/帮我/一下/这个/处理` 这类提问填充词。中英混写（`修复bug`）两路都切。
-2. **中英双胞胎隔离（mirror twins，历史选项）**：早期目录曾同时安装 `lean-debug-CN`（中文描述）和 `lean-debug`（英文描述）两个独立 skill，纯词法下中文 prompt 带英文借词会误触发英文版，因此默认按 prompt 语言（CJK 字符占比 ≥ 20% 判为中）只让同语言的一半参与 `lean-*` 竞争。现在中英文已合并到同一 skill 目录（中文版为 `SKILL-CN.md`，不注册为独立技能），当前目录只剩英文 `SKILL.md` 参与竞争，该隔离对本目录已无实际影响；`--no-mirror` 与相关单元测试保留，供备份或重新引入双胞胎目录时使用。
+2. **中英双胞胎隔离（mirror twins，默认自动探测）**：早期目录曾同时安装 `lean-debug-CN`（中文描述）和 `lean-debug`（英文描述）两个独立 skill，纯词法下中文 prompt 带英文借词会误触发英文版，因此按 prompt 语言（CJK 字符占比 ≥ 20% 判为中）只让同语言的一半参与 `lean-*` 竞争。合并后目录里已没有双胞胎，但隔离若继续生效，中文 prompt 会把所有英文描述的 `lean-*` 整体踢出竞争（`--explain` 会显示 mutator 排 #1 而不是 lean-debug）。所以 `--mirror` 改为默认 `auto`：仅当 `hasMirrorTwins()` 检测到存在 `-CN` 孪生时才开启，可用 `--mirror` / `--no-mirror` 强制。
 
 ## case 文件格式
 
@@ -82,11 +85,12 @@ _evals/
 4. 改完重跑；率掉了就 `--update-baseline` 显式接受新基线（`--force` 才允许带 error 写基线）。
 5. 描述是跨 agent 共享的：`~/.agents/skills`、`~/.copilot/skills` 是软链，改 `~/.workbuddy/skills/<name>/SKILL.md` 即同步生效。
 
-## 当前基线（2026-12-30）
+## 当前基线（2026-12-31）
 
-- 中英文合并后：27 skills（10 个 target）/ 10 case files / 50 正例 + 40 负例：**90/90 通过，0 error，0 warning**
-- **rank‑1 = 50/50 = 100%**，`baseline.json: min_rank1 = 100`
-- 中文案例随合并移除；中文版内容保留在各 skill 的 `SKILL-CN.md`（不注册为独立技能，不参与触发评测）
+- 37 skills（10 个 `lean-*` target）/ 17 case files / 91 正例 + 54 负例：**145/145 通过，0 error，1 warning**
+- **rank‑1 = 91/91 = 100%**，`baseline.json: min_rank1 = 100`，并记录 `skills_count: 37` 用作目录漂移告警
+- 唯一 warning：6 个 gitignore 私有技能（hk-annual-report-pdf-extract、lynxce-daily-trending、mx-stocks-screener、selfcontained-html-report、smartedu-download、stock-thesis-update）没有 case —— 它们不入库，给它们写 case 会随技能被移除而变成悬空错误，故留作提示
+- 中文版内容保留在各 skill 的 `SKILL-CN.md`（不注册为独立技能）；2026-12-31 起 `lean-*` 的 `SKILL.md` 已补中文口语正例（含用户日常会说的英文借词）
 - 沿革：首次跑通时是 99/102 = 97%，3 条 `deep dive` 类 `lean-research-CN` 正例（`查一下目前主流的向量数据库怎么选型，做个 deep dive`、`research 一下 PE 分位数据各家为什么算出来不一样`、`deep dive into vector database pricing`）全部输给本地安装的 `deep-research-engine`——它名字里 literally 有 `deep` + `research`，词法上天然占住这两个分词，属真实目录重叠。该 skill 随后从 `~/.workbuddy/skills` 移除（它本就在 `.gitignore` 里、不在本仓库），3 条立刻回到 #1，基线随之刷新为 100%。3 条 case 的 `note` 保留这段历史，prompt 留作回归用例。
 
 ## 本轮评测发现并已修的 description 缺口（2026-12-29，中文版现已合并为 `SKILL-CN.md`）
@@ -106,4 +110,5 @@ _evals/
 - 纯词法，判不了同义改写（「跑不通」≈「报错」）和否定（「不用团队」）；同义改写多的 prompt 会失真，因此 case 尽量覆盖「触发词直说」和「自然口语」两类句式，失分时先看 `--explain`。
 - Tier‑3 行为评测（headless agent 实跑 + 判分）未搬：成本是 token 且依赖具体宿主 CLI。本目录只做确定性 Tier‑1（schema/覆盖，内嵌在 evaluate 里）和 Tier‑2。
 - 中英文内容已合并到同一 skill 目录，但只有英文 `SKILL.md` 注册为技能；中文 prompt 的触发评测不在本套件范围内。
-- 只对 `lean-*` 要求覆盖；其它 skill 只作为竞争者参与，不代表它们没有描述问题。
+- 覆盖是硬性的只有 `lean-*`；模型可自动触发的其它技能通过 `cases/<name>.json` 按需纳入（目前补了 7 个工具/流程技能），未写的只给一条汇总 warning，不代表它们没有描述问题。
+- `invocation: user` 的技能在宿主侧不会被自动触发，但词法评测仍把它们放进候选池（宿主门禁不在本套件建模范围内）；遇到这类技能靠前抢分时先看它是否是 `disable-model-invocation`。

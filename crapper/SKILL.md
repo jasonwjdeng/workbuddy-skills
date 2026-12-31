@@ -1,6 +1,7 @@
 ---
 name: crapper
 description: 在 Java/Maven 与 Python 项目中精确计算每个方法/函数的 CRAP 分数（CC²×(1−cov)³+CC）。Java 读 JaCoCo XML 自带计数器；Python 用纯标准库 AST 算 CC + coverage.py JSON 算覆盖率，均零额外依赖、不改构建文件。当用户提到 CRAP、圈复杂度、方法风险分、复杂度热点、覆盖率风险、方法太复杂欠测试或代码质量门禁时使用。
+invocation: model
 ---
 
 # Crapper (Java / Python 双栈)

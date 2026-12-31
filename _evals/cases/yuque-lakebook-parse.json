@@ -1,0 +1,29 @@
+{
+  "skill_name": "yuque-lakebook-parse",
+  "language": "mixed",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "解析这个 lakebook 文件并导出 markdown",
+        "top_k": 3
+      },
+      {
+        "prompt": "把语雀导出的 lakebook 迁移成 Markdown",
+        "top_k": 3
+      },
+      {
+        "prompt": "语雀知识库的备份怎么还原成目录",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "把这份 markdown 转成 HTML 报告"
+      },
+      {
+        "prompt": "抓一下这条推文的全文",
+        "owner": "x-tweet-fetcher"
+      }
+    ]
+  }
+}

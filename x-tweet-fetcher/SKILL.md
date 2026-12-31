@@ -2,6 +2,7 @@
 name: x-tweet-fetcher
 description: 无需登录或 X API Key 抓取 X/Twitter 推文逐字原文、引用帖原文、互动数据和配图原图，并处理沙箱代理拦截 pbs.twimg.com 的问题。当用户要某条推文/原帖全文、英文原文、逐字稿、推文截图里的文字、引用转帖原文，或只给出博主与话题关键词想找回原帖时使用。
 agent_created: true
+invocation: model
 ---
 
 # X Tweet Fetcher

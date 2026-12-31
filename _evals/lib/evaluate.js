@@ -24,12 +24,15 @@
 const fs = require('fs');
 const path = require('path');
 const { parseFrontmatter } = require('./frontmatter');
-const { buildCorpus, rankSkills, vec, cosine, promptLanguage, hasCjk } = require('./tokenizer');
+const { buildCorpus, rankSkills, vec, cosine, promptLanguage, hasCjk, tokenize } = require('./tokenizer');
 
 const MIN_POSITIVE = 3;
 const MIN_NEGATIVE = 2;
 const COLLISION_WARN = 0.5;
 const COLLISION_ERROR = 0.75;
+const MAX_DESCRIPTION = 1024;
+const NAME_RE = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/;
+const SLASH_REFS = new Set(['tmp', 'path', 'zxx', 'ketchup', 'worktree']); // `/foo` mentions that are paths, pstack-only or harness-level, not local skills
 
 function loadSkills(skillsDir) {
   const skills = [];
@@ -51,10 +54,89 @@ function loadSkills(skillsDir) {
       problems.push(`${dir}: SKILL.md has no parsable name/description — skipped`);
       continue;
     }
-    skills.push({ name: String(fm.name).trim(), description: String(fm.description).trim(), dir });
+    skills.push({
+      name: String(fm.name).trim(),
+      description: String(fm.description).trim(),
+      dir,
+      file,
+      invocation: fm.invocation ? String(fm.invocation).trim() : null,
+      disableModelInvocation: String(fm['disable-model-invocation'] || '').trim() === 'true',
+      body: src,
+    });
   }
   skills.sort((a, b) => a.name.localeCompare(b.name));
   return { skills, problems };
+}
+
+/**
+ * A catalog only has "mirror twins" when both language variants of a target
+ * skill exist side by side (e.g. `lean-debug-CN` + `lean-debug`). After the
+ * bilingual merge this catalog has none, so the language filter must stay off:
+ * otherwise a Chinese prompt drops every English-described `lean-*` from the
+ * competition and the eval silently stops seeing its own targets.
+ */
+function hasMirrorTwins(skills, targetPrefix = 'lean-') {
+  const counts = new Map();
+  for (const s of skills) {
+    if (!s.name.startsWith(targetPrefix)) continue;
+    const base = s.name.replace(/-(CN|cn)$/, '');
+    counts.set(base, (counts.get(base) || 0) + 1);
+  }
+  return [...counts.values()].some((n) => n > 1);
+}
+
+/**
+ * Tier-1 catalog contract: frontmatter shape, invocation gating, and local
+ * references. Pure apart from reading `skill.file` when present.
+ */
+function checkCatalog(skills) {
+  const errors = [];
+  const warnings = [];
+  const names = new Set(skills.map((s) => s.name));
+
+  for (const s of skills) {
+    const label = s.dir || s.name;
+    if (s.dir && s.name !== s.dir) {
+      errors.push(`catalog: ${label}: frontmatter name "${s.name}" does not match the directory name`);
+    }
+    if (!NAME_RE.test(s.name)) {
+      errors.push(`catalog: ${s.name}: name must be letters/digits separated by hyphens`);
+    }
+    const desc = s.description || '';
+    if (!desc.trim()) {
+      errors.push(`catalog: ${label}: description is empty`);
+    } else if (desc.length > MAX_DESCRIPTION) {
+      errors.push(`catalog: ${label}: description is ${desc.length} chars (max ${MAX_DESCRIPTION})`);
+    }
+
+    if (!s.invocation) {
+      errors.push(`catalog: ${s.name}: missing invocation (declare "invocation: model" or "invocation: user")`);
+    } else if (s.invocation !== 'user' && s.invocation !== 'model') {
+      errors.push(`catalog: ${s.name}: invocation "${s.invocation}" must be "model" or "user"`);
+    } else if (s.invocation === 'user' && !s.disableModelInvocation) {
+      errors.push(`catalog: ${s.name}: invocation: user requires disable-model-invocation: true`);
+    } else if (s.invocation === 'model' && s.disableModelInvocation) {
+      errors.push(`catalog: ${s.name}: invocation: model conflicts with disable-model-invocation: true`);
+    }
+
+    if (!s.body) continue;
+    // markdown links to sibling skill dirs: ../<skill>/...
+    const dirPath = s.file ? path.dirname(s.file) : null;
+    for (const m of s.body.matchAll(/\]\((\.\.\/[^)#\s]+)/g)) {
+      const rel = m[1].replace(/\/$/, '');
+      const target = rel.split('/')[1];
+      if (!target || target === '..') continue;
+      const ok = names.has(target) || (dirPath && fs.existsSync(path.resolve(dirPath, rel)));
+      if (!ok) errors.push(`catalog: ${s.name}: link target ${rel} does not exist`);
+    }
+    // backticked slash commands: `/unslop`, `/bro`...
+    for (const m of s.body.matchAll(/`\/([a-z][a-z0-9-]+)`/g)) {
+      const cmd = m[1];
+      if (names.has(cmd) || SLASH_REFS.has(cmd)) continue;
+      warnings.push(`catalog: ${s.name}: mentions \`/${cmd}\`, which is not an installed skill`);
+    }
+  }
+  return { errors, warnings };
 }
 
 function loadCases(casesDir) {
@@ -118,6 +200,14 @@ function evaluate({
 
   const targets = skills.filter((s) => s.name.startsWith(targetPrefix));
   const caseFiles = new Set(cases.map((c) => c.file));
+  const descTokens = new Map(skills.map((s) => [s.name, new Set(tokenize(s.description))]));
+  const modelSkills = skills.filter((s) => s.invocation === 'model');
+  const untested = modelSkills.filter((s) => !caseFiles.has(`${s.name}.json`)).map((s) => s.name);
+  if (untested.length) {
+    warnings.push(
+      `${untested.length} model-invoked skill(s) have no eval case (add cases/${untested[0]}.json or similar): ${untested.join(', ')}`,
+    );
+  }
 
   // 1. Coverage
   for (const s of targets) {
@@ -152,6 +242,17 @@ function evaluate({
     // 2. Positives
     for (const t of pos) {
       const topK = Number.isInteger(t.top_k) && t.top_k > 0 ? t.top_k : 3;
+      const promptTokens = new Set(tokenize(t.prompt));
+      if (promptTokens.size >= 4 && descTokens.has(expected)) {
+        const dset = descTokens.get(expected);
+        const shared = [...promptTokens].filter((w) => dset.has(w)).length;
+        if (shared / promptTokens.size >= 0.9) {
+          warnings.push(
+            `${expected}: positive prompt reuses ${Math.round((shared / promptTokens.size) * 100)}% of its words from the description — write it the way a user would type it\n` +
+              `       "${t.prompt}"`,
+          );
+        }
+      }
       const participants = mirrorTwins ? participantsFor(t.prompt, skills, targetPrefix) : undefined;
       const ranking = rankSkills(t.prompt, corpus, participants);
       const idx = ranking.findIndex((r) => r.name === expected);
@@ -159,8 +260,7 @@ function evaluate({
       const record = {
         skill: expected,
         prompt: t.prompt,
-        top_k: topK,
-        rank: hit && hit.score > 0 ? idx + 1 : null,
+        top_k: topK,        rank: hit && hit.score > 0 ? idx + 1 : null,
         score: hit ? hit.score : 0,
         passed: false,
         top3: ranking.slice(0, 3).map((r) => ({ name: r.name, score: r.score })),
@@ -274,10 +374,13 @@ function evaluate({
 module.exports = {
   evaluate,
   participantsFor,
+  hasMirrorTwins,
+  checkCatalog,
   loadSkills,
   loadCases,
   MIN_POSITIVE,
   MIN_NEGATIVE,
   COLLISION_WARN,
   COLLISION_ERROR,
+  MAX_DESCRIPTION,
 };

@@ -17,7 +17,7 @@ const { spawnSync } = require('child_process');
 
 const { tokenize, stem, buildCorpus, rankSkills, promptLanguage, hasCjk } = require('../lib/tokenizer');
 const { parseFrontmatter } = require('../lib/frontmatter');
-const { evaluate, participantsFor } = require('../lib/evaluate');
+const { evaluate, participantsFor, checkCatalog, hasMirrorTwins } = require('../lib/evaluate');
 
 const CLI = path.join(__dirname, '..', 'run-evals.js');
 
@@ -273,7 +273,7 @@ test('cli: hermetic run, --json, --explain, usage error', () => {
       fs.mkdirSync(path.join(skillsDir, name));
       fs.writeFileSync(
         path.join(skillsDir, name, 'SKILL.md'),
-        `---\nname: ${name}\ndescription: ${desc}\n---\n\n# ${name}\n`,
+        `---\nname: ${name}\ndescription: ${desc}\ninvocation: model\n---\n\n# ${name}\n`,
       );
     };
     writeSkill('lean-bugfix-CN', '排查 修复 服务器崩溃 接口超时 报错 测试失败');
@@ -350,4 +350,107 @@ test('cli: duplicate flags and missing values are usage errors', () => {
   assert.equal(missing.status, 2);
   const dupValue = spawnSync(process.execPath, [CLI, '--skills-dir', '.', '--skills-dir', '.'], { encoding: 'utf8' });
   assert.equal(dupValue.status, 2);
+});
+
+// ---------- catalog contract & mirror auto-detection ----------
+
+test('hasMirrorTwins: only true when a target has both language variants', () => {
+  assert.equal(hasMirrorTwins(FIXTURE_SKILLS, 'lean-'), true); // lean-bugfix + lean-bugfix-CN
+  const single = FIXTURE_SKILLS.filter((s) => s.name !== 'lean-bugfix');
+  assert.equal(hasMirrorTwins(single, 'lean-'), false);
+});
+
+test('checkCatalog: invocation gating, naming and description limits', () => {
+  const base = { dir: 'demo', description: 'short desc', invocation: 'model', disableModelInvocation: false };
+  assert.deepEqual(checkCatalog([{ ...base, name: 'demo' }]).errors, []);
+
+  const noInv = checkCatalog([{ ...base, name: 'demo', invocation: null }]).errors;
+  assert.ok(noInv.some((e) => e.includes('missing invocation')));
+
+  const userNoFlag = checkCatalog([{ ...base, name: 'demo', invocation: 'user' }]).errors;
+  assert.ok(userNoFlag.some((e) => e.includes('requires disable-model-invocation')));
+
+  const modelFlag = checkCatalog([{ ...base, name: 'demo', disableModelInvocation: true }]).errors;
+  assert.ok(modelFlag.some((e) => e.includes('conflicts with disable-model-invocation')));
+
+  const wrongName = checkCatalog([{ ...base, name: 'other' }]).errors;
+  assert.ok(wrongName.some((e) => e.includes('does not match the directory name')));
+
+  const huge = checkCatalog([{ ...base, name: 'demo', description: 'x'.repeat(2000) }]).errors;
+  assert.ok(huge.some((e) => e.includes('max 1024')));
+
+  const badLinks = checkCatalog([
+    { ...base, name: 'demo', body: 'see [x](../missing-skill/SKILL.md) and `/' + 'ghostcmd' + '`' },
+  ]);
+  assert.ok(badLinks.errors.some((e) => e.includes('does not exist')));
+  assert.ok(badLinks.warnings.some((w) => w.includes('`/ghostcmd`')));
+});
+
+test('evaluate: warns when a positive prompt copies description wording', () => {
+  const skills = [
+    { name: 'lean-bugfix', description: 'debug broken server crashes failing tests and errors', dir: 'lean-bugfix', invocation: 'model' },
+    { name: 'unrelated', description: '把文本读成音频生成 m4a 文件', dir: 'unrelated', invocation: 'model' },
+  ];
+  const copied = makeCase(
+    'lean-bugfix',
+    [
+      { prompt: 'debug broken server crashes failing tests' },
+      { prompt: 'the deploy crashed, help me debug the errors' },
+      { prompt: 'failing test after merging, diagnose it' },
+    ],
+    [
+      { prompt: '把文本读成音频生成 m4a 文件', owner: 'unrelated' },
+      { prompt: '今天天气不错' },
+    ],
+  );
+  const res = evaluate({ skills, cases: [copied], mirrorTwins: false });
+  assert.ok(res.warnings.some((w) => w.includes('reuses')));
+  assert.equal(res.errors.length, 0);
+});
+
+test('cli: mirror auto-detection keeps English-described targets visible for Chinese prompts', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-evals-mirror-'));
+  try {
+    const skillsDir = path.join(tmp, 'skills');
+    const casesDir = path.join(tmp, 'cases');
+    fs.mkdirSync(skillsDir);
+    fs.mkdirSync(casesDir);
+    fs.mkdirSync(path.join(skillsDir, 'lean-bugfix'));
+    fs.writeFileSync(
+      path.join(skillsDir, 'lean-bugfix', 'SKILL.md'),
+      '---\nname: lean-bugfix\ndescription: debug broken server crashes, failing tests and errors\ninvocation: model\n---\n\n# lean-bugfix\n',
+    );
+    fs.mkdirSync(path.join(skillsDir, 'unrelated'));
+    fs.writeFileSync(
+      path.join(skillsDir, 'unrelated', 'SKILL.md'),
+      '---\nname: unrelated\ndescription: 把文本读成音频生成 m4a 文件\ninvocation: model\n---\n\n# unrelated\n',
+    );
+    fs.writeFileSync(
+      path.join(casesDir, 'lean-bugfix.json'),
+      JSON.stringify({
+        skill_name: 'lean-bugfix',
+        trigger: {
+          positive: [
+            { prompt: 'debug this failing test on the server', top_k: 3 },
+            { prompt: 'the server crashes, help me debug it', top_k: 3 },
+            { prompt: '帮我 debug 一下这个报错', top_k: 3 },
+          ],
+          negative: [
+            { prompt: '把文本读成音频生成 m4a 文件', owner: 'unrelated' },
+            { prompt: '今天天气不错' },
+          ],
+        },
+      }),
+    );
+    const run = (args) =>
+      spawnSync(process.execPath, [CLI, '--skills-dir', skillsDir, '--cases-dir', casesDir, '--baseline', path.join(tmp, 'none.json'), ...args], { encoding: 'utf8' });
+    const explain = run(['--explain', '帮我 debug 一下这个报错']);
+    assert.match(explain.stdout, /1\. lean-bugfix/);
+    assert.doesNotMatch(explain.stdout, /mirror twins excluded/);
+    const json = run(['--json']);
+    assert.equal(json.status, 0, json.stdout + json.stderr);
+    assert.equal(JSON.parse(json.stdout).mirror_active, false);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

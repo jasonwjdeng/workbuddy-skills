@@ -1,0 +1,29 @@
+{
+  "skill_name": "x-tweet-fetcher",
+  "language": "mixed",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "抓一下这条推文的全文 https://x.com/foo/status/123",
+        "top_k": 3
+      },
+      {
+        "prompt": "把这个推文的英文原文和配图原图弄下来",
+        "top_k": 3
+      },
+      {
+        "prompt": "帮我找回这个博主那条推文的原帖",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "帮我润色这段英文"
+      },
+      {
+        "prompt": "把这段文字生成朗读音频",
+        "owner": "read-aloud-audio"
+      }
+    ]
+  }
+}

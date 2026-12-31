@@ -1,0 +1,30 @@
+{
+  "skill_name": "english-speaking-coach",
+  "language": "mixed",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "帮我点评一下这段朗读录音",
+        "top_k": 3
+      },
+      {
+        "prompt": "评估我的英语发音和语调",
+        "top_k": 3
+      },
+      {
+        "prompt": "听听我读得怎么样，有没有读错的单词",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "帮我改一下这篇英语作文的语法和用词",
+        "owner": "english-essay-rewrite"
+      },
+      {
+        "prompt": "把这段文字生成朗读音频",
+        "owner": "read-aloud-audio"
+      }
+    ]
+  }
+}

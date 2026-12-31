@@ -98,6 +98,7 @@ git clone git@github.com:jasonwjdeng/workbuddy-skills.git ~/.workbuddy/skills
 
 `_evals/` 提供确定性的技能路由评测，检查：
 
+- 目录契约（Tier-1）：`name` 与目录名一致、description ≤1024 字符、`invocation` 必填且与 `disable-model-invocation` 自洽、`../` 引用可解析、`/命令` 指向已装技能
 - 每个 `lean-*` skill 是否有对应 case
 - 正例 prompt 是否让目标 skill 排进 top_k（rank-1 率受 `baseline.json` 棘轮约束）
 - 负例 prompt 是否被声明的 owner 压过
@@ -111,7 +112,7 @@ node _evals/run-evals.js --update-baseline
 node --test _evals/test/run-evals.test.js
 ```
 
-当前基线：10 个 target、10 个 case，50 正例 + 40 负例共 90/90 通过，rank-1 100%。评测细节见 [`_evals/README.md`](_evals/README.md)。
+当前基线：37 skills（10 个 `lean-*` target + 7 个补充 case 的 model 技能）、17 个 case，91 正例 + 54 负例共 145/145 通过，rank-1 100%；另有 1 条预期 warning（6 个 gitignore 私有技能无 case）。评测细节见 [`_evals/README.md`](_evals/README.md)。
 
 > 注意：中文版 `SKILL-CN.md` 不会被宿主注册，也不参与当前评测；评测只加载英文 `SKILL.md`。
 

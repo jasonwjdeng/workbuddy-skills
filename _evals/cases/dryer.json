@@ -1,0 +1,29 @@
+{
+  "skill_name": "dryer",
+  "language": "mixed",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "帮我看看这个仓库有没有重复代码",
+        "top_k": 3
+      },
+      {
+        "prompt": "查一下 Java 项目里的代码重复",
+        "top_k": 3
+      },
+      {
+        "prompt": "用 jscpd 扫一遍重复克隆",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "算一下这些方法的 CRAP 分数",
+        "owner": "crapper"
+      },
+      {
+        "prompt": "这段代码怎么重构比较好"
+      }
+    ]
+  }
+}

@@ -3,17 +3,54 @@
   "language": "en",
   "trigger": {
     "positive": [
-      { "prompt": "implement user export as CSV, test first", "top_k": 3 },
-      { "prompt": "add a failing test for this bug, then make it pass", "top_k": 3 },
-      { "prompt": "write tests for the pricing calculator before the discount rule", "top_k": 3 },
-      { "prompt": "I want to refactor the order service, start with tests", "top_k": 3 },
-      { "prompt": "tdd: add email validation to the signup endpoint", "top_k": 3 }
+      {
+        "prompt": "implement user export as CSV, test first",
+        "top_k": 3
+      },
+      {
+        "prompt": "add a failing test for this bug, then make it pass",
+        "top_k": 3
+      },
+      {
+        "prompt": "write tests for the pricing calculator before the discount rule",
+        "top_k": 3
+      },
+      {
+        "prompt": "I want to refactor the order service, start with tests",
+        "top_k": 3
+      },
+      {
+        "prompt": "tdd: add email validation to the signup endpoint",
+        "top_k": 3
+      },
+      {
+        "prompt": "先写测试再改代码，用 TDD 来",
+        "top_k": 3,
+        "note": "中文口语正例（含用户日常会说的英文借词）"
+      },
+      {
+        "prompt": "这个功能用 test first 的方式加",
+        "top_k": 3,
+        "note": "中文口语正例（含用户日常会说的英文借词）"
+      }
     ],
     "negative": [
-      { "prompt": "the test suite is red and I don't know why, debug it", "owner": "lean-debug" },
-      { "prompt": "review the diff before commit, I think I'm done", "owner": "lean-review" },
-      { "prompt": "what architecture should this API use? plan it before coding", "owner": "lean-design" },
-      { "prompt": "calculate the CRAP score for this method", "owner": "crapper" }
+      {
+        "prompt": "the test suite is red and I don't know why, debug it",
+        "owner": "lean-debug"
+      },
+      {
+        "prompt": "review the diff before commit, I think I'm done",
+        "owner": "lean-review"
+      },
+      {
+        "prompt": "what architecture should this API use? plan it before coding",
+        "owner": "lean-design"
+      },
+      {
+        "prompt": "calculate the CRAP score for this method",
+        "owner": "crapper"
+      }
     ]
   }
 }

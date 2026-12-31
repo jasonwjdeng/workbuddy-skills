@@ -3,17 +3,54 @@
   "language": "en",
   "trigger": {
     "positive": [
-      { "prompt": "teach me Rust from zero", "top_k": 3 },
-      { "prompt": "walk me through this book chapter by chapter", "top_k": 3 },
-      { "prompt": "I want to learn Kubernetes operators, set up a learning workspace", "top_k": 3 },
-      { "prompt": "get me started on quantitative backtesting", "top_k": 3 },
-      { "prompt": "teach me how vector indexes work, step by step", "top_k": 3 }
+      {
+        "prompt": "teach me Rust from zero",
+        "top_k": 3
+      },
+      {
+        "prompt": "walk me through this book chapter by chapter",
+        "top_k": 3
+      },
+      {
+        "prompt": "I want to learn Kubernetes operators, set up a learning workspace",
+        "top_k": 3
+      },
+      {
+        "prompt": "get me started on quantitative backtesting",
+        "top_k": 3
+      },
+      {
+        "prompt": "teach me how vector indexes work, step by step",
+        "top_k": 3
+      },
+      {
+        "prompt": "teach me 这个主题，从零开始",
+        "top_k": 3,
+        "note": "中文口语正例（含用户日常会说的英文借词）"
+      },
+      {
+        "prompt": "我想 learn 这门课，带我从头学",
+        "top_k": 3,
+        "note": "中文口语正例（含用户日常会说的英文借词）"
+      }
     ],
     "negative": [
-      { "prompt": "research the Rust ecosystem and compare frameworks", "owner": "lean-research" },
-      { "prompt": "implement this feature test first", "owner": "lean-tdd" },
-      { "prompt": "turn this paper into an interactive html report", "owner": "selfcontained-html-report" },
-      { "prompt": "finish the branch and create a PR", "owner": "lean-finish" }
+      {
+        "prompt": "research the Rust ecosystem and compare frameworks",
+        "owner": "lean-research"
+      },
+      {
+        "prompt": "implement this feature test first",
+        "owner": "lean-tdd"
+      },
+      {
+        "prompt": "turn this paper into an interactive html report",
+        "owner": "selfcontained-html-report"
+      },
+      {
+        "prompt": "finish the branch and create a PR",
+        "owner": "lean-finish"
+      }
     ]
   }
 }

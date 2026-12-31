@@ -3,17 +3,54 @@
   "language": "en",
   "trigger": {
     "positive": [
-      { "prompt": "let's design a caching layer before writing code", "top_k": 3 },
-      { "prompt": "plan this feature and get my approval first", "top_k": 3 },
-      { "prompt": "brainstorm architecture options for offline sync", "top_k": 3 },
-      { "prompt": "I want to build a job scheduler, align on the design first", "top_k": 3 },
-      { "prompt": "do a lean design pass on this module refactor before coding", "top_k": 3 }
+      {
+        "prompt": "let's design a caching layer before writing code",
+        "top_k": 3
+      },
+      {
+        "prompt": "plan this feature and get my approval first",
+        "top_k": 3
+      },
+      {
+        "prompt": "brainstorm architecture options for offline sync",
+        "top_k": 3
+      },
+      {
+        "prompt": "I want to build a job scheduler, align on the design first",
+        "top_k": 3
+      },
+      {
+        "prompt": "do a lean design pass on this module refactor before coding",
+        "top_k": 3
+      },
+      {
+        "prompt": "先 design 一下这个 feature，给我方案确认后再写",
+        "top_k": 3,
+        "note": "中文口语正例（含用户日常会说的英文借词）"
+      },
+      {
+        "prompt": "这个需求先出个 design spec，我 review 确认后再写",
+        "top_k": 3,
+        "note": "中文口语正例（含用户日常会说的英文借词）"
+      }
     ],
     "negative": [
-      { "prompt": "execute the plan, step by step", "owner": "lean-implement" },
-      { "prompt": "write a design doc for the team review: FR, NFR, rollout and rollback", "owner": "design-doc" },
-      { "prompt": "debug this failing test", "owner": "lean-debug" },
-      { "prompt": "run this plan with an agent team", "owner": "lean-team" }
+      {
+        "prompt": "execute the plan, step by step",
+        "owner": "lean-implement"
+      },
+      {
+        "prompt": "write a design doc for the team review: FR, NFR, rollout and rollback",
+        "owner": "design-doc"
+      },
+      {
+        "prompt": "debug this failing test",
+        "owner": "lean-debug"
+      },
+      {
+        "prompt": "run this plan with an agent team",
+        "owner": "lean-team"
+      }
     ]
   }
 }

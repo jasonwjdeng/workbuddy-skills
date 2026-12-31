@@ -3,17 +3,54 @@
   "language": "en",
   "trigger": {
     "positive": [
-      { "prompt": "I'm done, merge this branch into main", "top_k": 3 },
-      { "prompt": "create a PR for this branch when everything is green", "top_k": 3 },
-      { "prompt": "wrap up the branch: push and open a pull request", "top_k": 3 },
-      { "prompt": "finish branch and integrate the work", "top_k": 3 },
-      { "prompt": "tests are all green, time to merge and clean up the branch", "top_k": 3 }
+      {
+        "prompt": "I'm done, merge this branch into main",
+        "top_k": 3
+      },
+      {
+        "prompt": "create a PR for this branch when everything is green",
+        "top_k": 3
+      },
+      {
+        "prompt": "wrap up the branch: push and open a pull request",
+        "top_k": 3
+      },
+      {
+        "prompt": "all tests pass, go ahead and land this branch",
+        "top_k": 3
+      },
+      {
+        "prompt": "tests are all green, time to merge and clean up the branch",
+        "top_k": 3
+      },
+      {
+        "prompt": "改动都过了，帮我 merge 掉这个分支",
+        "top_k": 3,
+        "note": "中文口语正例（含用户日常会说的英文借词）"
+      },
+      {
+        "prompt": "活干完了，这个 branch 帮我 wrap up 一下",
+        "top_k": 3,
+        "note": "中文口语正例（含用户日常会说的英文借词）"
+      }
     ],
     "negative": [
-      { "prompt": "review the diff before I push it", "owner": "lean-review" },
-      { "prompt": "create a worktree for this feature first", "owner": "lean-worktree" },
-      { "prompt": "the tests are failing, debug why", "owner": "lean-debug" },
-      { "prompt": "design this feature before we start coding", "owner": "lean-design" }
+      {
+        "prompt": "review the diff before I push it",
+        "owner": "lean-review"
+      },
+      {
+        "prompt": "create a worktree for this feature first",
+        "owner": "lean-worktree"
+      },
+      {
+        "prompt": "the tests are failing, debug why",
+        "owner": "lean-debug"
+      },
+      {
+        "prompt": "design this feature before we start coding",
+        "owner": "lean-design"
+      }
     ]
   }
 }

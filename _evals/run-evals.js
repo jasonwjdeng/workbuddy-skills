@@ -32,7 +32,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { evaluate, loadSkills, loadCases } = require('./lib/evaluate');
+const { evaluate, hasMirrorTwins, checkCatalog, loadSkills, loadCases } = require('./lib/evaluate');
 const { buildCorpus, explainRanking, rankSkills, promptLanguage, hasCjk } = require('./lib/tokenizer');
 
 const HERE = __dirname;
@@ -50,7 +50,8 @@ function usage() {
     '  --cases-dir <dir>    case files directory (default: ./cases)',
     '  --baseline <file>    rank-1 floor file (default: ./baseline.json)',
     '  --min-rank1 <pct>    override the floor from baseline.json (0-100)',
-    '  --no-mirror          score against the full catalog, no zh/en twin exclusion',
+    '  --mirror             force zh/en twin exclusion (only useful with -CN twin dirs)',
+    '  --no-mirror          force scoring against the full catalog',
     '  --verbose            print a per-skill rank table',
     '  --explain "<prompt>" print top-8 ranking and shared terms for one prompt',
     '  --update-baseline    write the current rank-1 rate to baseline.json',
@@ -66,7 +67,7 @@ function parseArgs(argv) {
     casesDir: DEFAULT_CASES_DIR,
     baseline: DEFAULT_BASELINE,
     minRank1: null,
-    mirror: true,
+    mirror: 'auto',
     verbose: false,
     explain: null,
     updateBaseline: false,
@@ -112,6 +113,9 @@ function parseArgs(argv) {
         opts.explain = needValue(i, a);
         i++;
         break;
+      case '--mirror':
+        opts.mirror = true;
+        break;
       case '--no-mirror':
         opts.mirror = false;
         break;
@@ -138,15 +142,13 @@ function parseArgs(argv) {
   return opts;
 }
 
-function readBaseline(file) {
+function readBaselineRecord(file) {
   if (!file || !fs.existsSync(file)) return null;
   try {
-    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (Number.isFinite(data.min_rank1)) return data.min_rank1;
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (e) {
     throw new Error(`baseline file ${file} is not valid JSON: ${e.message}`);
   }
-  return null;
 }
 
 function runExplain(prompt, skills, mirror) {
@@ -194,19 +196,22 @@ function main() {
 
   const { skills, problems } = loadSkills(opts.skillsDir);
   for (const p of problems) console.error(`warning: ${p}`);
+  const mirrorActive = opts.mirror === 'auto' ? hasMirrorTwins(skills, TARGET_PREFIX) : opts.mirror;
 
   if (opts.explain !== null) {
     if (!skills.length) {
       console.error(`error: no skills found in ${opts.skillsDir}`);
       process.exit(2);
     }
-    runExplain(opts.explain, skills, opts.mirror);
+    runExplain(opts.explain, skills, mirrorActive);
     process.exit(0);
   }
 
+  let baseline = null;
   let baselineFloor = null;
   try {
-    baselineFloor = readBaseline(opts.baseline);
+    baseline = readBaselineRecord(opts.baseline);
+    baselineFloor = baseline && Number.isFinite(baseline.min_rank1) ? baseline.min_rank1 : null;
   } catch (e) {
     console.error(`error: ${e.message}`);
     process.exit(2);
@@ -214,7 +219,16 @@ function main() {
   const minRank1 = opts.minRank1 !== null ? opts.minRank1 : baselineFloor;
 
   const cases = loadCases(opts.casesDir);
-  const result = evaluate({ skills, cases, minRank1, mirrorTwins: opts.mirror });
+  const result = evaluate({ skills, cases, minRank1, mirrorTwins: mirrorActive });
+  const catalogIssues = checkCatalog(skills);
+  result.errors = [...catalogIssues.errors, ...result.errors];
+  result.warnings = [...catalogIssues.warnings, ...result.warnings];
+  if (baseline && Number.isFinite(baseline.skills_count) && baseline.skills_count !== result.skillsCount) {
+    result.warnings.push(
+      `catalog drift: baseline recorded ${baseline.skills_count} skills, catalog now has ${result.skillsCount} (competition changed; re-baseline deliberately)`,
+    );
+  }
+  result.mirrorActive = mirrorActive;
 
   if (opts.json) {
     console.log(
@@ -230,6 +244,7 @@ function main() {
           positives: result.positivesCount,
           rank1_rate: Number(result.rank1Rate.toFixed(2)),
           min_rank1: minRank1,
+          mirror_active: mirrorActive,
         },
         null,
         2,
@@ -305,6 +320,7 @@ function main() {
     const next = {
       min_rank1: Math.floor(result.rank1Rate),
       updated: new Date().toLocaleDateString('sv-SE'),
+      skills_count: result.skillsCount,
       positives: result.positivesCount,
       rank1: result.rank1,
     };

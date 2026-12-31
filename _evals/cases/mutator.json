@@ -1,0 +1,29 @@
+{
+  "skill_name": "mutator",
+  "language": "mixed",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "验证一下这些测试能不能真抓 bug",
+        "top_k": 3
+      },
+      {
+        "prompt": "跑一下变异测试看看测试质量",
+        "top_k": 3
+      },
+      {
+        "prompt": "PIT mutation testing 怎么配置",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "算一下这些方法的 CRAP 分数",
+        "owner": "crapper"
+      },
+      {
+        "prompt": "这段代码怎么重构比较好"
+      }
+    ]
+  }
+}

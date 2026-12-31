@@ -3,17 +3,54 @@
   "language": "en",
   "trigger": {
     "positive": [
-      { "prompt": "implement the plan, step by step", "top_k": 3 },
-      { "prompt": "start building from tasks/plan.md", "top_k": 3 },
-      { "prompt": "the plan is approved, go ahead and execute it", "top_k": 3 },
-      { "prompt": "execute the plan, let's develop this", "top_k": 3 },
-      { "prompt": "I've got the plan ready, start implementing task by task", "top_k": 3 }
+      {
+        "prompt": "implement the plan, step by step",
+        "top_k": 3
+      },
+      {
+        "prompt": "the plan is in plan.md, go ahead and build it",
+        "top_k": 3
+      },
+      {
+        "prompt": "the plan is approved, go ahead and execute it",
+        "top_k": 3
+      },
+      {
+        "prompt": "plan looks good, start coding it",
+        "top_k": 3
+      },
+      {
+        "prompt": "I've got the plan ready, start implementing task by task",
+        "top_k": 3
+      },
+      {
+        "prompt": "按这个 plan 开始实现",
+        "top_k": 3,
+        "note": "中文口语正例（含用户日常会说的英文借词）"
+      },
+      {
+        "prompt": "plan.md 写好了，开始写代码",
+        "top_k": 3,
+        "note": "中文口语正例（含用户日常会说的英文借词）"
+      }
     ],
     "negative": [
-      { "prompt": "design this before coding, no code yet", "owner": "lean-design" },
-      { "prompt": "run this plan with an agent team", "owner": "lean-team" },
-      { "prompt": "write a failing test for this bug first", "owner": "lean-tdd" },
-      { "prompt": "review my diff before commit", "owner": "lean-review" }
+      {
+        "prompt": "design this before coding, no code yet",
+        "owner": "lean-design"
+      },
+      {
+        "prompt": "run this plan with an agent team",
+        "owner": "lean-team"
+      },
+      {
+        "prompt": "write a failing test for this bug first",
+        "owner": "lean-tdd"
+      },
+      {
+        "prompt": "review my diff before commit",
+        "owner": "lean-review"
+      }
     ]
   }
 }

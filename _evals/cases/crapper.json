@@ -1,0 +1,29 @@
+{
+  "skill_name": "crapper",
+  "language": "mixed",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "算一下这几个方法的 CRAP 分数",
+        "top_k": 3
+      },
+      {
+        "prompt": "crap score for this Java class",
+        "top_k": 3
+      },
+      {
+        "prompt": "哪些方法又复杂又没测试覆盖",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "把这些重复代码抽成公共方法",
+        "owner": "dryer"
+      },
+      {
+        "prompt": "这段代码怎么重构比较好"
+      }
+    ]
+  }
+}

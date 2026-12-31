@@ -1,0 +1,29 @@
+{
+  "skill_name": "deslop",
+  "language": "mixed",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "提交前帮我 deslop 一下这些代码",
+        "top_k": 3
+      },
+      {
+        "prompt": "这几个方法注释全是旁白，还留着没用的死代码，清一下",
+        "top_k": 3
+      },
+      {
+        "prompt": "清理这个 diff 里的 AI 味",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "review 一下这个 diff，可以 commit 了吗",
+        "owner": "lean-review"
+      },
+      {
+        "prompt": "这段代码怎么重构比较好"
+      }
+    ]
+  }
+}

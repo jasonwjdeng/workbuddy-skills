@@ -1,6 +1,7 @@
 ---
 name: mutator
-description: 用变异测试验证测试是否真能抓 bug。Java/Maven 首选 PIT（JVM 字节码变异，通过临时 pom 副本运行，绝不修改用户的 pom.xml）+ 手动 guard 兜底；Python 等非 Maven 项目用手动 guard 隔离副本模式（--test-cmd，支持 pytest，不改原项目源码）。当用户提到变异测试、测试质量、假测试、断言太弱、覆盖率虚高、surviving mutants、PIT、验证测试有效性时使用。
+description: 用变异测试（mutation testing）验证测试是否真能抓 bug。Java/Maven 首选 PIT（JVM 字节码变异，通过临时 pom 副本运行，绝不修改用户的 pom.xml）+ 手动 guard 兜底；Python 等非 Maven 项目用手动 guard 隔离副本模式（--test-cmd，支持 pytest，不改原项目源码）。当用户提到变异测试、测试质量、假测试、断言太弱、覆盖率虚高、surviving mutants、PIT、验证测试有效性时使用。
+invocation: model
 ---
 
 # Mutator (Java/Maven 定制版)

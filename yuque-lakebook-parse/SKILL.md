@@ -4,6 +4,7 @@ description: 解析语雀（Yuque）导出的 .lakebook 文件，还原为 Markd
 version: 1.3.0
 category: knowledge-management
 agent_created: true
+invocation: model
 ---
 
 # 语雀 lakebook 解析
