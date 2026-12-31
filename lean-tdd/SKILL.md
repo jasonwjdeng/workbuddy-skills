@@ -1,6 +1,6 @@
 ---
 name: lean-tdd
-description: Discipline skill (model-invoked — applies automatically when the task fits). Test-driven development workflow: use when implementing any feature, fixing a bug, refactoring, or changing behavior — write a failing test before production code. Triggers: tdd, write tests, test first, implement, refactor.
+description: "Discipline skill (model-invoked — applies automatically when the task fits). Test-driven development workflow: use when implementing any feature, fixing a bug, refactoring, or changing behavior — write a failing test before production code. Triggers: tdd, write tests, test first, implement, refactor."
 invocation: model
 ---
 

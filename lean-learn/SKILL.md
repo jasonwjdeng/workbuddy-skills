@@ -1,6 +1,6 @@
 ---
 name: lean-learn
-description: Orchestration skill (user-invoked — start only when the user explicitly asks to learn). Turn a directory into a stateful teaching workspace — assess level first, then teach at the zone of proximal development with Socratic checks and spaced review. Triggers: teach me, I want to learn, get me started on, walk me through this book, learn a new skill.
+description: "Orchestration skill (user-invoked — start only when the user explicitly asks to learn). Turn a directory into a stateful teaching workspace — assess level first, then teach at the zone of proximal development with Socratic checks and spaced review. Triggers: teach me, I want to learn, get me started on, walk me through this book, learn a new skill."
 invocation: user
 disable-model-invocation: true
 ---

@@ -1,6 +1,6 @@
 ---
 name: lean-review
-description: Discipline skill (model-invoked — applies automatically before completion claims/commits). Verification before completion and pre-commit review: run fresh verification first, then review the diff by severity. Triggers: review, verify, double-check, ready to commit, almost done, looks finished.
+description: "Discipline skill (model-invoked — applies automatically before completion claims/commits). Verification before completion and pre-commit review: run fresh verification first, then review the diff by severity. Triggers: review, verify, double-check, ready to commit, almost done, looks finished."
 invocation: model
 ---
 

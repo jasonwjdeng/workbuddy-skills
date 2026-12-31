@@ -1,6 +1,6 @@
 ---
 name: lean-design
-description: Orchestration skill (user-invoked — start only on explicit user request, never auto-trigger). Lean design-first workflow: when the user asks to build/create/implement something and explicitly wants design alignment first — classify, batch-clarify, get one approval, then code. Triggers: design, spec, architecture, brainstorm, "let's build X", plan this.
+description: "Orchestration skill (user-invoked — start only on explicit user request, never auto-trigger). Lean design-first workflow: when the user asks to build/create/implement something and explicitly wants design alignment first — classify, batch-clarify, get one approval, then code. Triggers: design, spec, architecture, brainstorm, \"let's build X\", plan this."
 invocation: user
 disable-model-invocation: true
 ---

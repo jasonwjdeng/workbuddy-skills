@@ -1,6 +1,6 @@
 ---
 name: lean-finish
-description: Discipline skill (model-invoked — applies when implementation is complete, tests pass, and the integration decision comes up). Branch completion workflow: verify tests → detect environment → confirm base branch → present options → execute choice → clean up. Triggers: wrap up, merge, finish branch, create PR, integrate this work.
+description: "Discipline skill (model-invoked — applies when implementation is complete, tests pass, and the integration decision comes up). Branch completion workflow: verify tests → detect environment → confirm base branch → present options → execute choice → clean up. Triggers: wrap up, merge, finish branch, create PR, integrate this work."
 invocation: model
 ---
 

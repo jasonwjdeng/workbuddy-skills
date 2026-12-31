@@ -1,6 +1,6 @@
 ---
 name: lean-research
-description: Discipline skill (model-invoked — applies when the user asks for research). Evidence-first research workflow — a background agent reads primary sources and the main session synthesizes a structured research report with per-claim citations, evidence grading, and falsifiability conditions. Use for industry analysis, competitive landscape, vendor comparison, market and company research. Triggers: research, investigate, deep dive, due diligence, industry analysis, look into this.
+description: "Discipline skill (model-invoked — applies when the user asks for research). Evidence-first research workflow — a background agent reads primary sources and the main session synthesizes a structured research report with per-claim citations, evidence grading, and falsifiability conditions. Use for industry analysis, competitive landscape, vendor comparison, market and company research. Triggers: research, investigate, deep dive, due diligence, industry analysis, look into this."
 invocation: model
 ---
 

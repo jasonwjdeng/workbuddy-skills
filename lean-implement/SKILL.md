@@ -1,6 +1,6 @@
 ---
 name: lean-implement
-description: Orchestration skill (user-invoked — start only when the user brings a plan and explicitly asks to execute it, never auto-trigger). Plan execution workflow: review the plan critically, execute task by task with per-task verification, stop to ask instead of guessing when blocked. Triggers: implement the plan, start building, execute the plan, let's develop this.
+description: "Orchestration skill (user-invoked — start only when the user brings a plan and explicitly asks to execute it, never auto-trigger). Plan execution workflow: review the plan critically, execute task by task with per-task verification, stop to ask instead of guessing when blocked. Triggers: implement the plan, start building, execute the plan, let's develop this."
 invocation: user
 disable-model-invocation: true
 ---
