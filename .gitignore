@@ -84,20 +84,10 @@ _bm_skillid_migration.json
 # ============================================================
 # 未纳入版本管理的 skills（本地安装/私有技能，暂不入库）
 # ============================================================
-/aihot/
-/ashare-short-term-trading/
-/deep-research-engine/
-/fund-diagnosis/
 /hk-annual-report-pdf-extract/
-/mx-finance-data/
-/mx-finance-search/
-/mx-macro-data/
 /mx-stocks-screener/
 /selfcontained-html-report/
-/show-me/
 /spring-boot-productionization/
-/stock-diagnosis/
-/stock-market-hotspot-discovery/
 /stock-thesis-update/
 /lynxce-daily-trending/
 /smartedu-download/
