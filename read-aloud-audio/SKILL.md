@@ -1,6 +1,8 @@
 ---
 name: read-aloud-audio
 description: "把文本读成音频（TTS 朗读）。使用 macOS 内置语音合成把英文/中文文本、Markdown 文档或作文改稿转成可播放的音频文件（m4a），支持指定发音人、语速、多版本对照朗读与专名发音修正。触发场景：用户说「读给我听」「念给我听」「生成朗读音频」「做成音频/语音」「用真人音读一下」「跟读素材」，或要求把文章、作文、单词表转为听力材料。"
+invocation: user
+disable-model-invocation: true
 agent_created: true
 ---
 

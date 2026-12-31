@@ -2,6 +2,7 @@
 name: lean-team
 description: Orchestration skill (user-invoked — start only on explicit user request). Execute an implementation plan with an agent team — the main session acts as controller (coordinate + adjudicate, never codes), dispatching implementer / reviewer subagents by S/M/L tier. Triggers: agent team, team execution, SDD, subagent development, run this plan with a team.
 invocation: user
+disable-model-invocation: true
 ---
 
 # Lean Team — Execute Plans with a Team

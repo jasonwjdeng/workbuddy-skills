@@ -23,6 +23,8 @@ skills/
 - `model`：模型自动触发（纪律类）
 - `user`：仅用户显式要求时启动（编排类）
 
+宿主实际拦截自动触发靠 `disable-model-invocation: true`，`user` 类技能通常两个字段并写（`invocation: user` + `disable-model-invocation: true`），调用时用 `/<name>` 显式触发。
+
 ## 技能一览
 
 ### 开发流程（lean 系列）

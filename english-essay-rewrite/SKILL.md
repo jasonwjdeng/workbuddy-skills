@@ -1,6 +1,8 @@
 ---
 name: english-essay-rewrite
 description: "英语写作批改与语体改写。用于批改用户写的英语短文/段落，并产出「正式书面语」与「自然口语」两个改写版本，同时给出逐条修改理由、重点词汇短语搭配清单与迁移练习。触发场景：用户要求批改/修改/改写英语作文或段落、生成不同语体版本、英文写作练习反馈、纠正中式英语（Chinglish）、要求讲解某篇英文草稿的用词与句式。"
+invocation: user
+disable-model-invocation: true
 agent_created: true
 ---
 
