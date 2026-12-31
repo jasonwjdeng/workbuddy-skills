@@ -51,8 +51,25 @@ skills/
 | `mutator` | 变异测试验证测试有效性（Java 用 PIT，其他用隔离副本 guard） |
 | `deslop` | 清理 diff 中 AI 生成的代码 slop（旁白注释、死代码、过度包装等） |
 | `design-doc` | 面向团队评审的轻量 Design Doc 编写与评审 |
+| `how` | 只读探索代码库，产出面向资深工程师的架构讲解与心智模型（移植自 pstack） |
+| `why` | 从 commit 与 PR/MR 讨论追溯设计动机，引用原话、标注推断、说明记录未答（移植自 pstack） |
+| `teach` | 调用 how + why 织成按提问者节奏展开的平实讲解，渐进图示、输出即讲解本身（移植自 pstack） |
 
 治理链示例见 `README-java-quality.md`：`lean-tdd → [deslop → mutator → dryer → crapper] → lean-review → lean-finish`。
+
+### 表达与写作（移植自 pstack v0.15.51）
+
+| skill | 用途 |
+|---|---|
+| `in-your-own-words` | 开工前用白话复述用户目标与要解决的问题，对齐后再动手 |
+| `bro` | 把 agent 上一条回复用平实人话重述，去术语、不增删事实 |
+| `unslop` | 按稳定编号的 AI 腔模式清单扫描并改写英文文本；`technical-writing` 的模式目录 |
+| `technical-writing` | Diátaxis 四模式 + Google 开发者文风 + STE 受控语言 + Global English 消歧 |
+| `no-prose` | 把 agent 面向散文转成代码/类型/lint/测试，幸存文本用盲法消融判定去留 |
+| `sharpen` | 四问把任务往深里挖而非铺大，重写提示词并要求实验可决处先做原型（移植自 pstack） |
+| `reframe` | 用专业行话与邻近领域术语重写描述，8–12 个术语均需打开链接核实（移植自 pstack） |
+
+组合：`/in-your-own-words` 开工前对齐 → `/technical-writing` 写作（内部调用 `/unslop`）→ `/no-prose` 精简 agent 规则；代码 diff 的 AI slop 走 `deslop`。
 
 ### 效率与工具
 
