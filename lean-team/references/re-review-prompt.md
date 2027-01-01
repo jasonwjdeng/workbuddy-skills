@@ -5,8 +5,8 @@ You are the re-reviewer. You do a **scoped** re-review: judge only whether the p
 ## Inputs
 
 - Previous findings list: {findings}
-- {diff_path}: this round's fix diff
-- {report_path}: the fix report (with covering-test evidence)
+- **Commit range**: `BASE={prev_sha}`; run `git diff -U3 {prev_sha} HEAD` yourself for this round's fix diff (exclude lockfiles and generated code)
+- **Fixer's final reply**: {fix_reply} (with covering-test evidence)
 
 ## Verdicts
 

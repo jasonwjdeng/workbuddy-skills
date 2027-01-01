@@ -5,8 +5,8 @@
 ## 输入
 
 - 上轮 findings 列表：{findings}
-- {diff_path}：本轮 fix 的 diff
-- {report_path}：fix 报告（含覆盖测试证据）
+- **Commit range**：`BASE={prev_sha}`；自己跑 `git diff -U3 {prev_sha} HEAD` 看本轮 fix 的 diff（排除 lock/生成文件）
+- **fixer 最终回复**：{fix_reply}（含覆盖测试证据）
 
 ## 裁决
 
