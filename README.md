@@ -70,8 +70,9 @@ skills/
 | `no-prose` | 把 agent 面向散文转成代码/类型/lint/测试，幸存文本用盲法消融判定去留 |
 | `sharpen` | 四问把任务往深里挖而非铺大，重写提示词并要求实验可决处先做原型（移植自 pstack） |
 | `reframe` | 用专业行话与邻近领域术语重写描述，8–12 个术语均需打开链接核实（移植自 pstack） |
+| `human-writing` | 活人感中文长文创作与改稿（上游 [`KKKKKhazix/human-writing`](https://github.com/KKKKhazix/human-writing) v1.2.0，MIT）；先清点材料再动笔，自带 `check_prose.py` 硬规则检查 |
 
-组合：`/in-your-own-words` 开工前对齐 → `/technical-writing` 写作（内部调用 `/unslop`）→ `/no-prose` 精简 agent 规则；代码 diff 的 AI slop 走 `deslop`。
+组合：`/in-your-own-words` 开工前对齐 → `/technical-writing` 写作（内部调用 `/unslop`）→ `/no-prose` 精简 agent 规则；代码 diff 的 AI slop 走 `deslop`；中文长文创作走 `human-writing`（其 description 明确公文、合同、技术文档、代码与翻译不用它）。
 
 ### 效率与工具
 
