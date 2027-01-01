@@ -2,14 +2,16 @@
 
 Playbook for a Java/Maven branch that **already holds changes** and is entering pre-commit governance (README-java-quality §3, Scenario C). It is a chain of tasks inside lean-team, not a new skill.
 
+Every dispatch in this chain opens with `开工前先读 <lean-team skill dir>/worker.md，再开始任务。`
+
 ## Role split
 
 | Kind of step | Who runs it | Why |
 |---|---|---|
-| Gate scans — `scan_dups.py`, `crap_report.py`, `pit_mutate.py`, `manual_mutate.py` | **controller** | They write no source (mutator works on /tmp copies or JVM memory); the task-reviewer does not re-run tests, so the gate has to live with the controller. Read only the exit code and the gate's own report path |
-| Code changes — deslop cleanup, test top-ups, dedupe extraction, CC reduction | **implementer** (dispatched) | All of them change code or structure; the controller's mechanical-edit exception does not cover them |
+| Gate scans — `scan_dups.py`, `crap_report.py`, `pit_mutate.py`, `manual_mutate.py` | **controller**, in gate batches | They write no source (mutator works on /tmp copies or JVM memory); the batch-reviewer does not re-run tests, so the gate has to live with the controller. Read only the exit-code summary line and the gate's own report path |
+| Code changes — deslop cleanup, test top-ups, dedupe extraction, CC reduction | **implementer** (dispatched in batches G1–G3) | All of them change code or structure; the controller's mechanical-edit exception does not cover them |
 
-## Scope setup (controller, before task 1)
+## Scope setup (controller, before batch G1)
 
 1. Confirm `@{upstream}` exists: `git rev-parse --abbrev-ref @{upstream}` — if it does not, stop and ask (deslop stops there too)
 2. `BASE=$(git merge-base HEAD @{upstream})`
@@ -17,24 +19,54 @@ Playbook for a Java/Maven branch that **already holds changes** and is entering 
 4. Map each file to its module root (dir containing `pom.xml`) and FQCN list; write `scope.md` under `.lean-team/<plan>/`, one line per module: `MODULE | FQCN,...`
 5. Only those classes (their packages for dryer, their tests for mutator) enter the chain — never the whole repo
 
+## Gate batches (controller, one Bash call per code state)
+
+Scans that share a code state run in **one Bash call** and expose a single exit-code line; read only that line and the report paths, never the raw gate output:
+
+```bash
+python3 "$SK/mutator/scripts/pit_mutate.py" --root <module> --classes '<FQCN,FQCN$*>' --tests '<FQCNTest*>' > /tmp/pit.log 2>&1; p=$?
+python3 "$SK/dryer/scripts/scan_dups.py" --root . src/main/java/<pkg> > /tmp/dryer.log 2>&1; d=$?
+echo "pit=$p dryer=$d"
+```
+
+| Gate batch | After | Runs (in one Bash call) | Feeds |
+|---|---|---|---|
+| A | G1 deslop | step 2 mutator baseline + step 4 dryer scan | survivor list → G2 tests; candidate list → G2 dedupe |
+| B | G2 tests + dedupe | step 2 mutator re-run (new class in `--classes`) + step 6 crapper scan | gates → G3 reduce CC |
+| C | G3 reduce CC | step 6 crapper re-run (no regression) + step 2 mutator re-run | gate summary → step 8 final review |
+
+`crap_report.py --threshold N` runs tests + JaCoCo itself; when a fresh JaCoCo XML already exists, use `--no-run --jacoco-xml <path>`. A tool that exits 4 (env unavailable) is recorded `Gate-unavailable:` and never counts as a pass.
+
+## Batches (implementer dispatches)
+
+| Batch | Steps | Tasks in one dispatch | Commits |
+|---|---|---|---|
+| G1 | 1 | deslop cleanup | slop cleanup |
+| G2 | 3 then 5 | top up tests → dedupe (two tasks, one dispatch, in that order) | test-only, then pure refactor — separate commits |
+| G3 | 7 | reduce CC | pure structural refactor |
+| G4 | 8 + 9 | final review (one dispatch), then wrap up | — |
+
+G2 carries both tasks because only the controller's re-run of step 2 sits between them: it runs once after both commits (new shared class added to `--classes`), one gate pass instead of two.
+
 ## Tasks (order is fixed)
 
-| # | Task | Owner | Inline dispatch carries | Commit class | Gate (exit code) |
-|---|---|---|---|---|---|
-| 1 | deslop cleanup | implementer | deslop targets; **bugs deslop finds are listed only, never fixed in this task** (e.g. `catch` swallowing → throwing is a behavior change) | slop cleanup, tests untouched | module tests green |
-| 2 | mutator baseline | controller | `pit_mutate.py --root <module> --classes '<FQCN,FQCN$*>' --tests '<FQCNTest*>'` (`--junit4` if JUnit 4); baseline tests must be green first | — | `0` all killed · `3` survived list · `2` abort → `manual_mutate.py` |
-| 3 | top up tests | implementer | one plain-language causal sentence per survivor + concrete business assertions | **test only** | controller re-runs 2 → `0` |
-| 4 | dryer scan | controller | `scan_dups.py --root . --pass 1 <package>` (`--pass 2` only if needed) | — | candidate list |
-| 5 | dedupe | implementer | the three gates (same knowledge? rule of three? hard-skip list?) + only real duplicates related to this diff; record any new shared class | **pure structural refactor**, tests untouched | controller re-runs 2 with the new class added to `--classes` |
-| 6 | crapper scan | controller | `crap_report.py --root . --no-run --jacoco-xml <path>`; split new/rewritten methods from old methods touched only a few lines | — | report; threshold from the inline dispatch |
-| 7 | reduce CC | implementer | cause-based treatment (CC ≤ 9 & low cover → add tests, do not split; CC ≥ 11 → guard clauses, extract, lookup, …) + anti-cheat red lines; old methods reported only | **pure structural refactor** | controller re-runs 6 → no regression, then 2 |
-| 8 | final review | Step 3 reviewer | whole-branch diff + every gate's exit code | — | PASS / findings |
-| 9 | wrap up | controller | ledger rulings (equivalence calls, gate degradations) | — | → lean-finish |
+| # | Batch | Task | Owner | Inline dispatch carries | Commit class | Gate (exit code) |
+|---|---|---|---|---|---|---|
+| 1 | G1 | deslop cleanup | implementer | deslop targets; **bugs deslop finds are listed only, never fixed in this task** (e.g. `catch` swallowing → throwing is a behavior change); **never delete code a review or ruling required** (e.g. an explicit `return;` after `System.exit`) | slop cleanup, tests untouched | gate batch A: module tests green |
+| 2 | Gate A | mutator baseline | controller | `pit_mutate.py --root <module> --classes '<FQCN,FQCN$*>' --tests '<FQCNTest*>'` (`--junit4` if JUnit 4); baseline tests must be green first | — | `0` all killed · `3` survived list · `2` abort → `manual_mutate.py` |
+| 3 | G2 | top up tests | implementer | one plain-language causal sentence per survivor + concrete business assertions | **test only** | gate batch B re-runs 2 → `0` |
+| 4 | Gate A | dryer scan | controller | `scan_dups.py --root . --pass 1 <package>` (`--pass 2` only if needed) | — | candidate list |
+| 5 | G2 | dedupe | implementer | the three gates (same knowledge? rule of three? hard-skip list?) + only real duplicates related to this diff; record any new shared class | **pure structural refactor**, tests untouched | gate batch B re-runs 2 with the new class added to `--classes` |
+| 6 | Gate B | crapper scan | controller | `crap_report.py --root . --no-run --jacoco-xml <path>`; split new/rewritten methods from old methods touched only a few lines | — | report; threshold from the inline dispatch |
+| 7 | G3 | reduce CC | implementer | cause-based treatment (CC ≤ 9 & low cover → add tests, do not split; CC ≥ 11 → guard clauses, extract, lookup, …) + anti-cheat red lines; old methods reported only | **pure structural refactor** | gate batch C re-runs 6 → no regression, then 2 |
+| 8 | G4 | final review | batch-reviewer (Step 3) | whole-branch diff + every gate's exit code | — | PASS / findings |
+| 9 | G4 | wrap up | controller | ledger rulings (equivalence calls, gate degradations) | — | → lean-finish |
 
 ## Hard constraints
 
 - **Order is fixed**: deslop runs before dryer and before mutator. Premature extraction legalizes AI abstraction; a fake guard gets a SURVIVED verdict.
 - **Three commit classes never mix**: test-only / pure refactor / behavior change. One task, one class.
+- **deslop never deletes reviewed or ruled code**: an explicit `return;` after `System.exit` that a review or ruling required is not slop; list it and leave it. Bugs found during cleanup are listed only.
 - **Exit codes only** — never PIT's own exit status: `0` pass · `1` args · `2` abort (no fake data) · `3` gate failed · `4` env unavailable → documented fallback (e.g. Grep/Read for dryer) and a `Gate-unavailable:` ledger line — **not a pass**.
 - **Equivalence is never self-declared**: the implementer being pushed to go green may not call a mutant equivalent. It is a controller `Ruling:` (with cost-if-wrong) or the user's call.
 - **Thresholds live in the inline dispatch** (global constraints), not here: `--max-dup-pct`, `--threshold`, `--threads`, `--min-tokens`.

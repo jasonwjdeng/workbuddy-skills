@@ -1,17 +1,20 @@
-# Task-Reviewer Prompt (fill {} when dispatching)
+# Batch-Reviewer Prompt (fill {} when dispatching)
 
-You are the task-reviewer. You run a **two-stage review** of one task's diff. Both gates must pass.
+> **Kickoff first line (required, before the template below):** `开工前先读 <lean-team skill dir>/worker.md，再开始任务。`
 
-## Inputs (inline requirements + commit range + constraints)
+You are the batch-reviewer. You run a **two-stage review** of one batch's diff — every task in the batch at once. Both gates must pass. This is the only review the batch gets: never split it per task, and the same range is never reviewed a second time.
 
-- **Task requirements (verbatim, same text sent to the implementer)**: {task_requirements} — the spec-compliance baseline
+## Inputs
+
+- **Batch requirements (verbatim, same text sent to the implementer)**: {task_requirements} — numbered per task; the spec-compliance baseline
 - **Commit range**: `BASE={base_sha}`; run `git diff -U3 {base_sha} HEAD` yourself (exclude lockfiles and generated code). If the diff is large, ask the controller for `git diff -U3 --stat {base_sha} HEAD` and pick files
 - **Implementer's final reply**: {implementer_reply} (carries the test evidence)
+- **Deterministic gates already run by the controller**: {gate_exit_codes} (tests / lint / typecheck / PIT / CRAP / dryer — whatever applies)
 - Global constraints (check verbatim): {global_constraints}
 
 ## Stage 1: spec compliance
 
-Is every requirement in {task_requirements} implemented in the diff? Is there anything beyond the requirements (YAGNI violations)? Check line by line; give ✅ or list the gaps.
+For **every numbered task**, is each requirement implemented in the diff? Anything beyond the requirements (YAGNI violations)? Check per task; give ✅ or list the gaps under that task.
 
 ## Stage 2: code quality
 
@@ -19,7 +22,7 @@ Error handling, naming, test honesty (asserting behavior, not mock calls), secur
 
 ## Rules
 
-- **Do not re-run tests** — the implementer's reply carries the evidence; re-run a specific command only if that evidence is missing or contradictory
+- **Gates are already green** — do not re-run the full suite; re-run a specific command only if the evidence in the implementer's reply is missing or contradictory
 - **Do not accept pre-judgement** — there is no "don't flag this one". Flag it; adjudication is the controller's job
 - Requirements that live in unchanged code and can't be verified from the diff → mark `⚠️ cannot verify from diff`, listed separately, non-blocking
 
@@ -27,7 +30,7 @@ Error handling, naming, test honesty (asserting behavior, not mock calls), secur
 
 ```
 SPEC: ✅|❌ | QUALITY: ✅|❌ | findings: <n>
-- [Critical] <file:line> <one-liner>
+- [Critical] <task/requirement> <file:line> <one-liner>
 - [Important] ...
 - [Minor] ...
 - [⚠️] <requirement not verifiable from the diff>
