@@ -65,8 +65,8 @@ skills/
 |---|---|
 | `in-your-own-words` | 开工前用白话复述用户目标与要解决的问题，对齐后再动手 |
 | `bro` | 把 agent 上一条回复用平实人话重述，去术语、不增删事实 |
-| `unslop` | 按稳定编号的 AI 腔模式清单扫描并改写英文文本；`technical-writing` 的模式目录 |
-| `technical-writing` | Diátaxis 四模式 + Google 开发者文风 + STE 受控语言 + Global English 消歧 |
+| `unslop` | 按稳定编号的 AI 腔模式清单扫描并改写中英文文本（英文 3–33 / 中文 Z01–Z19 + `slop_zh.py` 扫描器）；`technical-writing` 的模式目录 |
+| `technical-writing` | Diátaxis 四模式（结构层）+ 英文表达层（Google 文风、STE、Global English）+ 中文表达层（排版、句式、术语 + `check_zh.py`） |
 | `no-prose` | 把 agent 面向散文转成代码/类型/lint/测试，幸存文本用盲法消融判定去留 |
 | `sharpen` | 四问把任务往深里挖而非铺大，重写提示词并要求实验可决处先做原型（移植自 pstack） |
 | `reframe` | 用专业行话与邻近领域术语重写描述，8–12 个术语均需打开链接核实（移植自 pstack） |

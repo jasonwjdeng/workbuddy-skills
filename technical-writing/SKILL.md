@@ -1,6 +1,6 @@
 ---
 name: technical-writing
-description: 分层技术写作标准：Diátaxis 四模式、Google 开发者文风、STE 受控语言指令规则、Global English 消歧语法。触发词：/technical-writing、写文档、改 README、写 RFC、写 PR 描述、写 commit message、评审技术文档、这条写得太绕。不负责中文专属语感，中文文档可参照其结构与消歧规则。
+description: 分层技术写作标准，入口只做选层与结构：Diátaxis 四模式（结构层）；英文表达层（Google 开发者文风、STE 受控语言、Global English 消歧）在 references/en.md；中文表达层（排版、句式、术语、标题结构 + 可运行的检查器）在 references/zh.md。触发词：/technical-writing、写文档、改 README、写 RFC、写 PR 描述、写 commit message、评审技术文档、写中文文档、改中文 README、写中文设计文档、这条写得太绕。
 invocation: user
 disable-model-invocation: true
 agent_created: true
@@ -10,21 +10,20 @@ agent_created: true
 
 让疲惫的工程师第一遍就看懂。
 
-移植自 pstack 的 `technical-writing` skill（v0.15.51）。原文对 `unslop` 的引用在本机已成立，见 [`unslop`](../unslop/SKILL.md)。
+移植自 pstack 的 `technical-writing` skill（v0.15.51）。英文规则原文拆到 [`references/en.md`](references/en.md)，中文层在 [`references/zh.md`](references/zh.md)，语言无关的结构层留在本文件。
 
-- Cut every word that does no work.
-- Use the short, everyday word: "use", not "utilize".
-- When a rule makes a sentence worse, fix the sentence another way or leave it alone.
-- Write the real symbol, file, flag, or command name, not a synonym or a description of it.
-- Don't invent jargon. Use the words a developer would say out loud. Say what a named pattern means the first time.
+## 先选层
 
-## Vary the rhythm
+| 文档语言 | 读哪份 | 交付检查 |
+|---|---|---|
+| 英文 | [`references/en.md`](references/en.md) | 对照 `unslop` 清单自查 |
+| 中文 | [`references/zh.md`](references/zh.md) | 跑 `scripts/check_zh.py`，error 清零 |
+| 中英双语 | 两份都读；术语表两边对齐，一个概念在两种语言里各只有一个名字 | 中文侧跑检查器 |
 
-- Mix sentence lengths. Split the sentence that carries two thoughts. Keep the long sentence that carries one.
-- Have a view in explanation. Keep reference dry.
-- Be specific. Not "schema changes can cause issues" but "a column rename fails the build".
+- 中文的 PR 描述与 commit message 也走中文层；仓库惯例是英文就写英文。
+- 英文的 PR 描述与 commit message 走 en.md 的 Voice and repo specifics。
 
-## Pick the mode first (Diátaxis)
+## 结构层：先定模式（Diátaxis）
 
 One document, one mode. Don't mix modes. Split and link instead.
 
@@ -33,47 +32,17 @@ One document, one mode. Don't mix modes. Split and link instead.
 - **Reference: facts for lookup.** Only describe. Be dry, complete, and sure. Mirror the structure of the thing described.
 - **Explanation: understanding and why.** One bounded topic. Give context: design decisions, history, constraints, alternatives. Opinion is allowed here and nowhere else.
 
-## Write sentences to the reader (Google developer style)
+中英文文档都先按这四条定模式，再进对应的表达层。
 
-- Talk to the reader as "you", in the present tense.
-- Say who does what. Passive is fine only when the actor is unknown or beside the point.
-- Write instructions as commands. Put the condition before the instruction and the common case first.
-- No buzzwords, no figurative language, no "please", and never "simply", "easy", or "quickly" in a procedure.
-- Don't pre-announce, and don't start consecutive sentences with the same phrase.
-- Link with words that say where the link goes.
-- Headings carry the point, in sentence case. One h1 per page, no skipped levels.
-- Numbered lists for sequences, bullets for everything else. Introduce a list with a complete sentence. Keep items parallel.
-- Code goes in code font. UI elements go in bold. Use serial commas. Drop "etc.".
+## 资源
 
-## Make statements load one at a time (STE rules)
-
-- One instruction per sentence. One thought per sentence everywhere else.
-- Split instructions longer than about 20 words and other sentences longer than about 25.
-- Put the warning or condition before the step it guards.
-- Keep "the" and "a".
-- Give each word one meaning, and pick one word per action.
-- Write procedures as direct commands, never as narration and never in the passive.
-- Avoid "-ing" words where you can.
-
-## Leave no sentence open to two readings (Global English)
-
-- Keep words like "only" and "not" next to the word they change.
-- Break up long noun strings.
-- Make every "it", "they", and "this" point at one obvious thing. Never use "this" or "which" to point at a whole clause.
-- Don't drop verbs, or the small words that show structure, such as "that".
-- Repeat the article in a series when it prevents a misread. Say which parts "and" or "or" joins.
-- Use periods, not semicolons or em dashes. No slashes, and no "(s)". Make text in parentheses a full grammatical unit.
-- Call each thing by one name, everywhere.
-- Skip idioms, colloquialisms, Latin abbreviations, and metaphors.
-
-## Voice and repo specifics
-
-- Apply the **unslop** skill to every doc this skill touches. That skill owns the slop-pattern catalog: AI vocabulary, filler, hedging, formatting tells.
-- PR descriptions and commit messages are writing too. Every layer except Diátaxis applies to them. A PR body is a briefing that a reviewer can read in under a minute. Do not paste swarm logs, SHA lists, or metric tables. Link them.
-- Product UI strings are not documentation. Use your product's copy guidelines for those.
-- Indent code snippets with tabs. Write real paths. Make every count or tree claim true at the commit that lands it, and include the command that regenerates it.
+- [`references/en.md`](references/en.md) — 英文表达层：用词、句子节奏、Google 开发者文风、STE 受控语言、Global English 消歧、仓库与声音约定（unslop、PR、commit、代码缩进）。
+- [`references/zh.md`](references/zh.md) — 中文层：继承与失效对照、排版、句式、术语、标题与结构、改写示例。
+- [`scripts/check_zh.py`](scripts/check_zh.py) — 中文检查器，零依赖。`python3 "$HOME/.workbuddy/skills/technical-writing/scripts/check_zh.py" <file.md>`；error 是排版标点的客观错误，必须清零；warning 是用词句式建议，逐条判断；`--strict` 把 warning 也算失败，`--json` 输出机器可读结果。
+- [`tests/test_check_zh.py`](tests/test_check_zh.py) — 检查器回归测试；改检查器前先补失败用例，跑 `python3 -m unittest discover -s tests`。
 
 ## 本地适配
 
-- STE 受控语言部分与本机 [`ak-output-ladder`](../ak-output-ladder/SKILL.md) 的第一级（ASD-STE100）同源；写中文交付说明时可借它的「一句一动作、条件前置、先结论后证据」，中文语感部分另配中文写作规则。
+- 英文层里的 **unslop** 引用在本机已成立：[`unslop`](../unslop/SKILL.md)。英文词表只服务英文；中文 AI 腔清单在 unslop 的 [中文层](../unslop/references/zh.md)，本文 [zh.md](references/zh.md) 与检查器里的词表是文档场景的快捷子集。
+- STE 受控语言部分与本机 [`ak-output-ladder`](../ak-output-ladder/SKILL.md) 的第一级（ASD-STE100）同源；中文只有句法纪律（一句一动作、条件前置、一词一义），没有受控词汇表。
 - 写设计文档时与 [`design-doc`](../design-doc/SKILL.md) 组合：后者管结构与评审流程，本技能管句段与文风。
