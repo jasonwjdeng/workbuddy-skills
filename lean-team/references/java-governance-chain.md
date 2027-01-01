@@ -48,6 +48,12 @@ echo "pit=$p dryer=$d"
 
 G2 carries both tasks because only the controller's re-run of step 2 sits between them: it runs once after both commits (new shared class added to `--classes`), one gate pass instead of two.
 
+## Parallelism in this chain
+
+- **Inside one module the order is fixed** — steps of one module never overlap. Gates that write the same build dir (PIT, crapper running tests, smoke) stay chained in one Bash call.
+- **Across modules** — modules touched by the branch are independent lanes (Step 2L in `SKILL.md`): one worktree per module, lanes dispatched concurrently, each module's gate batches chained per module and run concurrently across modules. A read-only scan (`scan_dups.py`) may overlap another module's tests.
+- deslop → mutator → dryer stays ordered per module; there is no parallel shortcut inside it.
+
 ## Tasks (order is fixed)
 
 | # | Batch | Task | Owner | Inline dispatch carries | Commit class | Gate (exit code) |

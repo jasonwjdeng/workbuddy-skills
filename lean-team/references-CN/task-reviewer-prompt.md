@@ -7,10 +7,14 @@
 ## 输入
 
 - **批次需求（逐字，与发给 implementer 的同一份文本）**：{task_requirements} —— 按任务编号；spec 合规的判定基准
-- **Commit range**：`BASE={base_sha}`；自己跑 `git diff -U3 {base_sha} HEAD`（排除 lock/生成文件）。diff 过大时向 controller 要 `git diff -U3 --stat {base_sha} HEAD` 再点名文件
+- **Commit range**：`BASE={base_sha}`、`HEAD={head_sha}`（HEAD 是整合后的 tip；评审按 lane 扇出时，各 reviewer 只拿到自己 lane 的 `PREV..POST`）；自己跑 `git diff -U3 {base_sha} {head_sha}`（排除 lock/生成文件）。diff 过大时向 controller 要 `git diff -U3 --stat {base_sha} {head_sha}` 再点名文件
 - **implementer 最终回复**：{implementer_reply}（含测试证据）
 - **controller 已跑过的确定性门禁**：{gate_exit_codes}（测试 / lint / 类型检查 / PIT / CRAP / dryer，按需）
 - 全局约束（逐字核对）：{global_constraints}
+
+## 评审扇出时的范围
+
+可能有其他 reviewer 正在并发评审兄弟 lane 的 range。只报本 range 与本批任务；不读、不判、不报兄弟 lane——所有 findings 由 controller 合并成一波 fix。
 
 ## 阶段 1：spec 合规
 

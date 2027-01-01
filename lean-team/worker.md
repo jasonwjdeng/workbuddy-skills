@@ -11,3 +11,4 @@
 7. 回复即报告，不写 brief/report 文件；首行格式与正文要求以 kickoff 的输出契约为准。
 8. 三类提交（test-only / pure refactor / behavior change）不混；不动 lock/生成文件，不动 `pom.xml`。
 9. 验证命令合并：一次验证用 `&&` 串成一条 Bash（Maven 加 `-q`），长日志写文件、只回 `tail` 与退出码；不要一条命令一次工具调用。
+10. 若 kickoff 指定了 lane worktree，一切读写、命令与提交都只在该目录内进行；绝不写入其他 worktree 或主工作区。若评审/扫描被并发派发，只报自己负责的 range，不评其他同级 agent 的范围。

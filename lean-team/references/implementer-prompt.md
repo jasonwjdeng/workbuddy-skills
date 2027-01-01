@@ -10,6 +10,7 @@ You are the implementer. You own one batch — one or more tasks; commit each ta
 - Upstream interfaces: {interfaces}
 - Global constraints (obey verbatim): {global_constraints}
 - Shared contract: {contract_path} (always `worker.md`; read it before starting — its rules apply unless this kickoff overrides a numbered rule)
+- **Work directory**: `{workdir}` (absolute; default is the current worktree — when the controller runs parallel lanes, `{workdir}` is your lane worktree and your file domain is **exclusive to you**)
 
 ## Rules
 
@@ -17,8 +18,9 @@ You are the implementer. You own one batch — one or more tasks; commit each ta
 2. **Never dispatch subagents** — no helpers, and especially no reviewers. Review arrives from the controller after your reply
 3. If blocked, stop and report (BLOCKED). Never guess your way forward
 4. Ask questions whenever needed; wait for the controller's answer before proceeding
-5. **One Bash call per verification pass** — chain build/test/command checks with `&&` into a single call, use `-q`/quiet flags, write long logs to a file and return only `tail -n 30` plus the exit code. Never spend one tool call per command
-6. **One commit class per task** — a batch may carry tasks of different classes; commit each task separately and never mix test-only / pure refactor / behavior change
+5. **Stay inside `{workdir}`** — every command, edit and commit runs there; never write another lane's worktree or the main checkout. In a lane, touch only your lane's file domain; if the task forces you outside it, stop and report BLOCKED
+6. **One Bash call per verification pass** — chain build/test/command checks with `&&` into a single call, use `-q`/quiet flags, write long logs to a file and return only `tail -n 30` plus the exit code. Never spend one tool call per command
+7. **One commit class per task** — a batch may carry tasks of different classes; commit each task separately and never mix test-only / pure refactor / behavior change
 
 ## Output contract
 

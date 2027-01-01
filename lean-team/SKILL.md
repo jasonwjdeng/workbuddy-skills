@@ -16,12 +16,13 @@ Orchestration skill (user-invoked): start only when the user brings a plan and e
 1. **Inline handoff; git is the record, one ledger line is the recovery map** — requirements go verbatim into the dispatch prompt, the worker's final reply is the report, and the reviewer reads `git diff -U3 BASE HEAD`. The only durable handoff file is `.lean-team/<plan-name>/progress.md` (M/L only); S tier writes nothing. Paste exact values verbatim, never paraphrase
 2. **Rulings, not stalls** — only four things stop for a human: irreversible operations, security-sensitive actions, side effects outside the worktree (merge/push), and a plan so broken every path forward is a guess. Everything else the controller rules on and ledgers
 3. **No model parameter — workers inherit the parent's model** — dispatch carries the inline requirements and the path to the shared contract (`worker.md`), never a model setting. Every kickoff opens with `开工前先读 <lean-team skill dir>/worker.md，再开始任务。`; universal rules live there once, per-task text stays inline
+4. **Parallelism has two shapes only: read-only fan-out and worktree lanes** — agents that write nothing (reviews, scans) run concurrently in one message over disjoint ranges; agents that write run concurrently only in separate worktrees (one lane = one worktree = one disjoint file domain = one implementer). Two writers in one worktree is always a bug; only the controller integrates lanes
 
 ## Step 0: Execution tier (announce first; user can override)
 
 - **S (1-2 mechanical tasks) → no team**: controller executes inline (lean-tdd + lean-review self-check), zero dispatches, zero files — no `.lean-team/` directory, no brief/report/ledger; requirements and evidence stay in the conversation
-- **M (3-8 tasks) → batch mode**: group by shape (tasks sharing files or shape; 2-4 tasks per batch), **one implementer + one batch reviewer per batch**, breaker 3 rounds, one-line ledger per task
-- **L (8+ tasks or high-risk) → batched loop**: same batch loop, batches run in sequence, breaker 5 rounds, one-line ledger per task
+- **M (3-8 tasks) → batch mode**: group by shape (tasks sharing files or shape; 2-4 tasks per batch), **one implementer + one batch reviewer per batch**, breaker 3 rounds, one-line ledger per task. Batches whose files are disjoint and have no dependency edge between them run as **parallel lanes** (Step 2L)
+- **L (8+ tasks or high-risk) → batched loop**: same batch loop, batches run in sequence, breaker 5 rounds, one-line ledger per task. Parallel lanes are the default whenever the plan splits into ≥2 disjoint file domains
 
 When in doubt, take the lighter tier; upgrade mid-flight if scope explodes.
 
@@ -34,7 +35,7 @@ When in doubt, take the lighter tier; upgrade mid-flight if scope explodes.
 1. Isolate with lean-worktree (main/master requires user consent)
 2. Workspace `.lean-team/<plan-name>/` (verify git-ignored): ledger `progress.md`, first line `# lean-team ledger — plan: <path>`. This is the **only handoff file** written for M/L — no `task-N-brief.md`, `report.md`, or diff package files
 3. **The ledger is the recovery map**: tasks with a `Task N: complete` line are never re-dispatched (after compaction, trust the ledger + git log, not memory). One line per task, plus `Mechanical:` / `Gate-unavailable:` / `Ruling:` entries
-4. Read the plan once, one todo per task; L-tier runs a preflight conflict scan (task-vs-task and plan-vs-constraints), ruling each finding into the ledger
+4. Read the plan once, one todo per task; L-tier runs a preflight conflict scan (task-vs-task and plan-vs-constraints), ruling each finding into the ledger — the same scan computes the **lane partition**: tasks with disjoint file domains and no dependency edge between them form separate lanes; anything uncertain goes serial
 
 ## Step 2: Batch loop (M/L)
 
@@ -48,6 +49,20 @@ A **batch** is one or more tasks sharing a file domain or shape, sent to one imp
 6. Fix loop (≤5 rounds, M: ≤3): R1-3 resume the original implementer via SendMessage; R4-5 a fresh implementer; each round = one fix + controller re-run of the gates + one scoped re-review (`references/re-review-prompt.md`), re-reviewer runs `git diff -U3 <prev> HEAD` and reads the fixer's reply
 7. Still open after the breaker → adjudicate per finding: contestable or no downstream dependency → `parked — Ruling:`; **load-bearing** (downstream builds on it, or reveals a plan defect) → rule on the smallest unblocking change. Silent discards forbidden
 8. After acceptance, ledger one line per task `Task N: complete` — **no files to delete; git history is the record**
+
+## Step 2L: Parallel lanes (≥2 disjoint file domains, no cross-lane dependency)
+
+A **lane** is a set of tasks that touches no file another lane touches and depends on no task in another lane. The Step 1 scan decides the partition; when in doubt, serialize. The serial Step 2 batch loop stays the default.
+
+1. One worktree per lane from the same base (`.worktrees` must already be git-ignored per lean-worktree): `git worktree add .worktrees/lane-<x> -b lane/<plan>-<x> $(git rev-parse HEAD)`
+2. **Dispatch every lane implementer concurrently — one message, one Agent call per lane, backgrounded.** Each kickoff carries its absolute `{workdir}` (`Work only in <path>; never touch another worktree`), its tasks verbatim, its exclusive file domain, and the `worker.md` first line. One implementer per lane — never two writers in one worktree
+3. Collect all lane replies (same first-line contract). Run each lane's gate batch **concurrently** — one Bash call per lane in one message; every lane has its own build dir. A red lane goes back to its own fix loop **inside its worktree** before integration
+4. **Integration is controller-only and serial**: per lane in dependency order `git cherry-pick <base>..<lane-tip>`, recording `PREV=$(git rev-parse HEAD)` before and `POST=$(git rev-parse HEAD)` after. A conflict is dispatched back to that lane's implementer (resume, with the conflicting files and the target) — never resolve a semantic conflict by hand. Then run the gate batch once on the integrated `POST`
+5. **Reviews fan out (read-only)**: one reviewer per lane, dispatched in one message, each with that lane's verbatim requirements + `BASE=<PREV_i>` + `HEAD=<POST_i>` + that lane's reply and gate exit codes. Never add a whole-branch review on top of per-lane reviews — the same code is never reviewed twice
+6. Findings from all lanes merge into **one fix wave** (full list, one fixer on the integrated line) + one scoped re-review + one gate re-run
+7. After acceptance, ledger one line per task `Task N: complete` plus one lane line: `Lane <x>: <branch> tasks <N..M> PREV..POST <a..b>`
+
+Read-only fan-out is also allowed outside lanes: independent reviews or scans over different ranges or modules share one message and run concurrently.
 
 ## Step 3: Final review (conditional — never redundant)
 
@@ -73,3 +88,8 @@ Exhaustively list every ledger `Ruling:` entry (each with its cost-if-wrong) for
 | "Run the review and the gates together" | Gates are the per-batch gatekeeper: red gates go back to the fixer without spending a review round |
 | "One Bash call per command" | Chain a verification pass with `&&` into one call; `-q`, write long logs to a file, return `tail` + exit code |
 | "Paste the shared rules into every kickoff" | Universal rules live once in `worker.md`; the kickoff starts by pointing at it |
+| "Dispatch a few implementers at once on the same worktree" | Two writers in one worktree overwrite each other and fight over the index lock. Writers parallelize only in separate lane worktrees |
+| "Lanes can merge themselves and keep going" | Only the controller integrates (serial cherry-pick), runs the integrated gates, and ledgers the lane range |
+| "Read-only work needs a worktree too" | Reviews and scans write nothing — fan them out in one message over disjoint ranges; only writers need worktrees |
+| "Have a second reviewer read the same range while the first is busy" | Never the same diff twice. Parallel reviews cover disjoint lane ranges, then merge into one fix wave |
+| "Same module, run PIT and crapper at once" | Gates that write the same build dir are serialized inside one Bash chain; only disjoint modules run concurrently |
