@@ -7,6 +7,7 @@ display_name_en: PDF Digest
 description_zh: 长篇PDF秒变要点：一句话总结+核心观点+关键数据，每条都标页码可核对。报告、论文、合同都能快速读懂，还支持按问题定向提取。
 description_en: Read long PDFs in seconds — one-line summary, core arguments and key data, every point cited with page numbers. Works for reports, papers and contracts, with targeted Q&A extraction.
 agent_created: true
+invocation: model
 ---
 
 # PDF Digest

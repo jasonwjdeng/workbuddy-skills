@@ -1,6 +1,6 @@
 ---
 name: design-doc
-description: 编写和评审面向团队设计分析与实施对齐的轻量级 Design Doc（默认 1–2 页，支持异步多轮评审）。覆盖功能需求 FR、非功能需求 NFR、高层设计、逻辑设计、影响分析与回滚、验收、实施拆分与 DoD。当用户要求写设计文档、技术方案、轻量 design doc / tech spec，或提供需求 / 改动描述希望产出开发可实施的方案，或提交已有设计文档要求评审补缺时使用。不适用于产品 PRD、长期学习路线、长期架构演进、纯概念问答或仅改文案 / 格式。
+description: 编写和评审面向团队设计分析与实施对齐的轻量级 Design Doc（默认 1–2 页，支持异步多轮评审与 team review）。覆盖功能需求 FR、非功能需求 NFR、高层设计、逻辑设计、影响分析、rollout 实施拆分与 rollback 回滚方案、验收与 DoD。当用户要求写设计文档、技术方案、轻量 design doc / tech spec，或提供需求 / 改动描述希望产出开发可实施的方案，或提交已有设计文档要求评审补缺时使用。不适用于产品 PRD、长期学习路线、长期架构演进、纯概念问答或仅改文案 / 格式。
 invocation: user
 disable-model-invocation: true
 agent_created: true
