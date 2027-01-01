@@ -32,7 +32,7 @@ const COLLISION_WARN = 0.5;
 const COLLISION_ERROR = 0.75;
 const MAX_DESCRIPTION = 1024;
 const NAME_RE = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/;
-const SLASH_REFS = new Set(['tmp', 'path', 'zxx', 'ketchup', 'worktree']); // `/foo` mentions that are paths, pstack-only or harness-level, not local skills
+const SLASH_REFS = new Set(['tmp', 'path', 'zxx', 'ketchup', 'worktree', 'healthz']); // `/foo` mentions that are paths, HTTP endpoints, pstack-only or harness-level, not local skills
 
 function loadSkills(skillsDir) {
   const skills = [];
