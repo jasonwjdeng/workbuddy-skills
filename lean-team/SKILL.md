@@ -25,6 +25,10 @@ Orchestration skill (user-invoked): start only when the user brings a plan and e
 
 When in doubt, take the lighter tier; upgrade mid-flight if scope explodes.
 
+## Composite chains
+
+- **Java governance chain** — on a Java/Maven branch that already holds changes, run deslop → mutator → dryer → crapper → review as one task chain: `references/java-governance-chain.md`. Gates are run by the controller; every code change is dispatched.
+
 ## Step 1: Setup (M/L)
 
 1. Isolate with lean-worktree (main/master requires user consent)

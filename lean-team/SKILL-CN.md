@@ -24,6 +24,10 @@ invocation: user
 
 拿不准取轻的一档；中途规模失控可升档。
 
+## 组合链
+
+- **Java 治理链**——分支已有改动时，把 deslop → mutator → dryer → crapper → 评审 当作一条任务链：`references-CN/java-governance-chain.md`。门禁由 controller 跑，改代码一律派发。
+
 ## 第 1 步：Setup（M/L）
 
 1. lean-worktree 建隔离（main 上开工须用户同意）
