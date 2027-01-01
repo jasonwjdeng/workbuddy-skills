@@ -28,7 +28,7 @@ When in doubt, take the lighter tier; upgrade mid-flight if scope explodes.
 
 ## Composite chains
 
-- **Java governance chain** — on a Java/Maven branch that already holds changes, run deslop → mutator → dryer → crapper → review as one task chain: `references/java-governance-chain.md`. Gates are run by the controller in gate batches (one Bash call per code state); code changes go in implementer batches G1–G3; its step 8 final review is the Step 3 review.
+- **Java governance chain** — on a Java/Maven branch that already holds changes, run deslop → mutator → dryer → crapper → review as one task chain: `references/java-governance-chain.md`. Gates are run by the controller in gate batches (one Bash call per code state), at **three checkpoints only** (A after deslop, B after tests, C after G3 and everything it triggers) plus at most one confirmation rerun; PIT scope is pure-logic classes only, narrowed to changed / non-KILLED classes on reruns. Code changes go in implementer batches G1–G3; its step 8 final review is the Step 3 review
 
 ## Step 1: Setup (M/L)
 
@@ -46,7 +46,7 @@ A **batch** is one or more tasks sharing a file domain or shape, sent to one imp
 3. Gate on the implementer's final reply: first line fixed format (`STATUS | commits | tests | findings`) decides the branch (DONE → gates; others per contract), and the concise body carries test evidence to pass to the reviewer. **The reply is the report — no report file**
 4. **Deterministic gates are the per-batch gatekeeper**: controller runs build/test/typecheck/lint (Java branch: PIT / CRAP / dryer / smoke as applicable) chained into **one Bash call** and reads only the exit-code line. Red → back to the fix loop before any review is dispatched. Missing tool → `Gate-unavailable:` ledger line, never a pass
 5. Dispatch ONE batch reviewer (template `references/task-reviewer-prompt.md`): the batch's verbatim requirements + `BASE` + global constraints + implementer reply + gate exit codes; reviewer runs `git diff -U3 BASE HEAD` itself (**exclude lockfiles and generated code**); **spec ✅ (every task) and quality ✅ both required**
-6. Fix loop (≤5 rounds, M: ≤3): R1-3 resume the original implementer via SendMessage; R4-5 a fresh implementer; each round = one fix + controller re-run of the gates + one scoped re-review (`references/re-review-prompt.md`), re-reviewer runs `git diff -U3 <prev> HEAD` and reads the fixer's reply
+6. Fix loop (≤5 rounds, M: ≤3): R1-3 resume the original implementer via SendMessage; R4-5 a fresh implementer; each round = one fix + controller re-run of the batch's gate (governance chain: `mvn test` between checkpoints; PIT / CRAP only at the next checkpoint) + one scoped re-review (`references/re-review-prompt.md`), re-reviewer runs `git diff -U3 <prev> HEAD` and reads the fixer's reply
 7. Still open after the breaker → adjudicate per finding: contestable or no downstream dependency → `parked — Ruling:`; **load-bearing** (downstream builds on it, or reveals a plan defect) → rule on the smallest unblocking change. Silent discards forbidden
 8. After acceptance, ledger one line per task `Task N: complete` — **no files to delete; git history is the record**
 
@@ -66,7 +66,7 @@ Read-only fan-out is also allowed outside lanes: independent reviews or scans ov
 
 ## Step 3: Final review (conditional — never redundant)
 
-A batch review already covers its whole range; the same diff is never reviewed twice (Task 3's review and the whole-branch review landed 9 seconds apart in one run). Run one whole-branch review (`git diff -U3 $(git merge-base <base> HEAD) HEAD`) only when code landed after the last batch review and no governance final review covers it — a Java governance chain's step 8 final review is this step. Findings → **exactly one fix wave** (full list to one fixer) + one scoped re-review; residuals adjudicated per the breaker rules, load-bearing ones surfaced to the user.
+A batch review already covers its whole range; the same diff is never reviewed twice (Task 3's review and the whole-branch review landed 9 seconds apart in one run). Run one whole-branch review (`git diff -U3 $(git merge-base <base> HEAD) HEAD`) only when code landed after the last batch review and no governance final review covers it — a Java governance chain's step 8 final review is this step. **Critical/Important findings** → exactly one fix wave (full list to one fixer) + one scoped re-review + one gate rerun. **Minors are parked by default** (`parked — Ruling:`, each with cost-if-wrong, surfaced in Step 4): they buy no fix round and no gate rerun — a single Minor fix cost 16.8 minutes and two full gate reruns in one real session. Residuals adjudicated per the breaker rules, load-bearing ones surfaced to the user.
 
 ## Step 4: Wrap up
 
@@ -93,3 +93,5 @@ Exhaustively list every ledger `Ruling:` entry (each with its cost-if-wrong) for
 | "Read-only work needs a worktree too" | Reviews and scans write nothing — fan them out in one message over disjoint ranges; only writers need worktrees |
 | "Have a second reviewer read the same range while the first is busy" | Never the same diff twice. Parallel reviews cover disjoint lane ranges, then merge into one fix wave |
 | "Same module, run PIT and crapper at once" | Gates that write the same build dir are serialized inside one Bash chain; only disjoint modules run concurrently |
+| "A Minor from the final review is cheap — fix it" | Minors park by default (`parked — Ruling:`, with cost-if-wrong). One Minor fix in a real session bought 16.8 minutes, a consolidation commit and two full PIT reruns |
+| "Rerun PIT after every small change" | Mutation gates run at checkpoints (A / B / C plus one confirmation rerun); small fixes and test top-ups accumulate to the next checkpoint. Between checkpoints, tests only |

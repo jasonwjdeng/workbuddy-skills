@@ -27,7 +27,7 @@ invocation: user
 
 ## 组合链
 
-- **Java 治理链**——分支已有改动时，把 deslop → mutator → dryer → crapper → 评审 当作一条任务链：`references-CN/java-governance-chain.md`。门禁由 controller 按「门禁批次」跑（一个代码状态一次 Bash 调用）；改代码归 implementer 批次 G1–G3；第 8 步终审即第 3 步终审。
+- **Java 治理链**——分支已有改动时，把 deslop → mutator → dryer → crapper → 评审 当作一条任务链：`references-CN/java-governance-chain.md`。门禁由 controller 按「门禁批次」跑（一个代码状态一次 Bash 调用），只在**三个检查点**跑（A deslop 后、B 补测后、C G3 及其触发的一切之后）外加至多一次确认复跑；PIT 范围只含纯逻辑类，复跑按改动过的类与上次非 KILLED 的类收窄。改代码归 implementer 批次 G1–G3；第 8 步终审即第 3 步终审
 
 ## 第 1 步：Setup（M/L）
 
@@ -45,7 +45,7 @@ invocation: user
 3. 以 implementer 最终回复的第一行（`STATUS | commits | tests | findings`）定分支（DONE → 门禁；其余按约处理），简明正文含测试证据，一并传给 reviewer。**回复即报告，不落 report 文件**
 4. **确定性门禁是每批的闸门**：controller 把构建/测试/类型检查/lint（Java 分支：PIT / CRAP / dryer / smoke，按需）用**一条 Bash 串联**跑完，只看退出码汇总行。红 → 退回本批 fix loop，不派评审。工具缺失 → 记 `Gate-unavailable:`，**不算通过**
 5. 派**一个**批次 reviewer（模板 `references-CN/task-reviewer-prompt.md`）：本批逐字需求 + `BASE` + 全局约束 + implementer 回复 + 门禁退出码；reviewer 自己跑 `git diff -U3 BASE HEAD`（**排除 lock/生成文件**）；**spec ✅（覆盖每个任务）+ 质量 ✅ 双过才算过**
-6. Fix loop（≤5 轮，M：≤3 轮）：R1-3 用 SendMessage resume 原 implementer；R4-5 换新鲜 implementer；每轮 = 一次 fix + controller 复跑门禁 + 一次 scoped 复审（`references-CN/re-review-prompt.md`），复审跑 `git diff -U3 <prev> HEAD` 并读 fixer 回复
+6. Fix loop（≤5 轮，M：≤3 轮）：R1-3 用 SendMessage resume 原 implementer；R4-5 换新鲜 implementer；每轮 = 一次 fix + controller 复跑本批门禁（治理链：检查点之间只跑 `mvn test`，PIT / CRAP 只在下个检查点跑）+ 一次 scoped 复审（`references-CN/re-review-prompt.md`），复审跑 `git diff -U3 <prev> HEAD` 并读 fixer 回复
 7. 过熔断未收敛 → controller 逐项裁决：可争议/无下游依赖 → `parked — Ruling:`；**承重**（下游要建在上面/暴露 plan 缺陷）→ 裁决最小解锁改动。静默丢弃禁止
 8. 验收后每任务记一行 ledger `Task N: complete`——**没有文件要删，git 历史已是记录**
 
@@ -65,7 +65,7 @@ invocation: user
 
 ## 第 3 步：终审（有条件——绝不重复评同一份 diff）
 
-批次评审已覆盖它所辖的整个 commit range；同一份 diff 绝不评两遍（实跑里 Task 3 review 与全分支 review 相隔 9 秒）。只有在最后一次批次评审之后又有新代码落地、且没有治理链终审覆盖时，才做一次全分支评审（`git diff -U3 $(git merge-base <base> HEAD) HEAD`）——Java 治理链的第 8 步终审就是这一步。有 findings → **只派一波 fix**（完整清单给一个 fixer）+ 一次 scoped 复审；残余按熔断规则裁决，承重的留给用户。
+批次评审已覆盖它所辖的整个 commit range；同一份 diff 绝不评两遍（实跑里 Task 3 review 与全分支 review 相隔 9 秒）。只有在最后一次批次评审之后又有新代码落地、且没有治理链终审覆盖时，才做一次全分支评审（`git diff -U3 $(git merge-base <base> HEAD) HEAD`）——Java 治理链的第 8 步终审就是这一步。**Critical / Important 的 findings** → 只派一波 fix（完整清单给一个 fixer）+ 一次 scoped 复审 + 一次门禁复跑。**Minor 默认 `parked — Ruling:`**（每条带「错了的代价」，第 4 步列给用户）：不换 fix 轮次、不换门禁复跑——实跑里一个 Minor 修复换掉 16.8 分钟和两次全量 PIT。残余按熔断规则裁决，承重的留给用户。
 
 ## 第 4 步：收尾
 
@@ -92,3 +92,5 @@ invocation: user
 | "只读活也开个 worktree" | 评审与扫描不写盘——一条消息里按不相交 range 扇出；只有写者需要 worktree |
 | "趁第一个 reviewer 忙，再来一个看同一段 range" | 同一份 diff 绝不去看两遍。并行评审各看互不相交的 lane range，最后合并成一波 fix |
 | "同一个模块里 PIT 和 crapper 同时跑" | 写同一构建目录的门禁串在一条 Bash 链里；只有互不相交的模块才并发 |
+| "终审的 Minor 不贵，顺手修了" | Minor 默认 `parked — Ruling:`（带错了的代价）。实跑里一个 Minor 修复换掉 16.8 分钟、一次合并提交和两次全量 PIT |
+| "改一点就重跑一遍 PIT" | 变异门禁只在检查点跑（A / B / C 外加一次确认复跑）；小修与补测攒到下一个检查点。检查点之间只跑测试 |
