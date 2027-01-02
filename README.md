@@ -15,6 +15,8 @@ skills/
 ├── ak-output-ladder/  read-aloud-audio/  english-essay-rewrite/ ...
 ├── _shared/code-craft/     跨技能共享的规则与手法步骤卡（无 SKILL.md，非技能）
 ├── _evals/                 技能路由评测：case、评分器、单测、基线
+├── scripts/
+│   └── sync-codex-skills.sh  把受 git 跟踪的技能软链到 ~/.agents/skills 供 Codex 发现
 └── README-java-quality.md  Java 质量治理流程说明
 ```
 
@@ -94,6 +96,19 @@ git clone git@github.com:jasonwjdeng/workbuddy-skills.git ~/.workbuddy/skills
 ```
 
 部分共享文档使用 `~/.workbuddy/skills/_shared/...` 绝对路径引用；若 clone 到其他位置，请按实际路径替换，或用软链接挂载到该位置。宿主只会加载包含 `SKILL.md` 的目录，`_shared/`、`_evals/` 等非技能目录会被忽略。
+
+### 接入 Codex
+
+Codex 会扫描 `~/.codex/skills` 与跨 agent 共享的 `~/.agents/skills`，并跟随其中的目录软链。`scripts/sync-codex-skills.sh` 把本仓库受 git 跟踪的技能以软链方式挂到 `~/.agents/skills`，仓库保持唯一源，改 `SKILL.md` 即时生效：
+
+```bash
+scripts/sync-codex-skills.sh          # 创建/纠正软链，清理已删除技能留下的悬空软链
+scripts/sync-codex-skills.sh --check  # 只检查不写入，有漂移时退出码 1
+```
+
+- 只同步 git 跟踪的技能；`.gitignore` 里的私有技能不会挂过去
+- 若 `~/.codex/skills` 下存在同名实体旧副本（会遮蔽新版本），脚本先把它挪到 `~/.workbuddy/skills-backup/` 备份，再建立软链
+- 新增/删除技能或 `git pull` 之后重跑一次即可
 
 ## 评测
 
