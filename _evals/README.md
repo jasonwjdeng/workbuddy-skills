@@ -49,7 +49,7 @@ _evals/
 | 碰撞 | 目录内任意两两 description 余弦 ≥ 0.75 报错，≥ 0.50 警告 |
 | 棘轮 | rank‑1 率低于 `baseline.json` 的 `min_rank1` 报错 |
 
-参与**竞争**的是 `~/.workbuddy/skills/*/SKILL.md` 全部 37 个 skill（均带可读 description）。`lean-*` 强制要 case；其它 model 技能可选补 case（补了就以同样严格度受检），没有 case 的 `invocation: user` 技能（design-doc、unslop、bro…）和本地私有技能作为干扰项/负例 owner 参与。
+参与**竞争**的是 `~/.workbuddy/skills/*/SKILL.md` 全部 42 个 skill（均带可读 description）。`lean-*` 强制要 case；其它 model 技能可选补 case（补了就以同样严格度受检），没有 case 的 `invocation: user` 技能（design-doc、unslop、bro…）和本地私有技能作为干扰项/负例 owner 参与。
 
 ## 与上游不同的两点适配
 
@@ -83,13 +83,13 @@ _evals/
 2. `shares no vocabulary` / 排不到 #1 → **补 description**：把用户真在说的那个词加进去（同义触发词、适用场景、缩写），尽量放在「触发词：…」或「Use for …」句里，别堆砌。
 3. `ranked #1 for a negative prompt` / `does not outrank` → 两个 skill 描述重叠。改更窄的那个，或把负例改成语义上更明确属于 owner 的说法；若确实是同一件事的两个 skill（见下），需要人决定归属。
 4. 改完重跑；率掉了就 `--update-baseline` 显式接受新基线（`--force` 才允许带 error 写基线）。
-5. 描述是跨 agent 共享的：`~/.agents/skills`、`~/.copilot/skills` 是软链，改 `~/.workbuddy/skills/<name>/SKILL.md` 即同步生效。
+5. 描述是跨 agent 共享的：`~/.agents/skills`、`~/.pi/agent/skills`、`~/.claude/skills`、`~/.dsh/skills`、`~/.copilot/skills`、`~/.codebuddy/skills`、`~/.config/opencode/skills` 都是软链，改 `~/.workbuddy/skills/<name>/SKILL.md` 即同步生效（`scripts/sync-agent-skills.sh`）。
 
-## 当前基线（2026-12-31）
+## 当前基线（2027-01-02）
 
-- 37 skills（10 个 `lean-*` target）/ 17 case files / 91 正例 + 54 负例：**145/145 通过，0 error，1 warning**
-- **rank‑1 = 91/91 = 100%**，`baseline.json: min_rank1 = 100`，并记录 `skills_count: 37` 用作目录漂移告警
-- 唯一 warning：6 个 gitignore 私有技能（hk-annual-report-pdf-extract、lynxce-daily-trending、mx-stocks-screener、selfcontained-html-report、smartedu-download、stock-thesis-update）没有 case —— 它们不入库，给它们写 case 会随技能被移除而变成悬空错误，故留作提示
+- 42 skills（33 个受 git 跟踪 + 9 个 gitignore 私有；10 个 `lean-*` target）/ 17 case files / 91 正例 + 54 负例：**145/145 通过，0 error，1 warning**
+- **rank‑1 = 91/91 = 100%**，`baseline.json: min_rank1 = 100`，并记录 `skills_count: 42` 用作目录漂移告警
+- 唯一 warning：11 个 model-invoked 技能没有 case —— 9 个 gitignore 私有技能（hk-annual-report-pdf-extract、lynxce-daily-trending、mx-stocks-screener、selfcontained-html-report、smartedu-download、stock-thesis-update、token-consumption-monitor、token-usage、token-usage-tracker）不入库，给它们写 case 会随技能被移除而变成悬空错误，故留作提示；受跟踪的 `human-writing`、`pdf-digest` 暂未补 case
 - 中文版内容保留在各 skill 的 `SKILL-CN.md`（不注册为独立技能）；2026-12-31 起 `lean-*` 的 `SKILL.md` 已补中文口语正例（含用户日常会说的英文借词）
 - 沿革：首次跑通时是 99/102 = 97%，3 条 `deep dive` 类 `lean-research-CN` 正例（`查一下目前主流的向量数据库怎么选型，做个 deep dive`、`research 一下 PE 分位数据各家为什么算出来不一样`、`deep dive into vector database pricing`）全部输给本地安装的 `deep-research-engine`——它名字里 literally 有 `deep` + `research`，词法上天然占住这两个分词，属真实目录重叠。该 skill 随后从 `~/.workbuddy/skills` 移除（它本就在 `.gitignore` 里、不在本仓库），3 条立刻回到 #1，基线随之刷新为 100%。3 条 case 的 `note` 保留这段历史，prompt 留作回归用例。
 

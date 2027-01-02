@@ -86,6 +86,7 @@ skills/
 | `english-speaking-coach` | 英语朗读录音评分、纠音与跟读建议 |
 | `x-tweet-fetcher` | 免登录抓取 X/Twitter 推文逐字原文、引用帖、互动数据与原图 |
 | `yuque-lakebook-parse` | 解析语雀 `.lakebook` 导出文件为 Markdown/CSV |
+| `pdf-digest` | 读取 PDF 并生成结构化摘要：核心观点、关键数据、表格，结论附页码可核对 |
 
 ## 安装与使用
 
@@ -141,7 +142,7 @@ node _evals/run-evals.js --update-baseline
 node --test _evals/test/run-evals.test.js
 ```
 
-当前基线：37 skills（10 个 `lean-*` target + 7 个补充 case 的 model 技能）、17 个 case，91 正例 + 54 负例共 145/145 通过，rank-1 100%；另有 1 条预期 warning（6 个 gitignore 私有技能无 case）。评测细节见 [`_evals/README.md`](_evals/README.md)。
+当前基线：42 skills（33 个受 git 跟踪 + 9 个 gitignore 私有；含 10 个 `lean-*` target）、17 个 case，91 正例 + 54 负例共 145/145 通过，rank-1 100%；另有 1 条预期 warning（11 个 model-invoked 技能暂无 case，其中 9 个是 gitignore 私有技能，另 2 个是受跟踪的 `human-writing`、`pdf-digest`）。评测细节见 [`_evals/README.md`](_evals/README.md)。
 
 > 注意：中文版 `SKILL-CN.md` 不会被宿主注册，也不参与当前评测；评测只加载英文 `SKILL.md`。
 
