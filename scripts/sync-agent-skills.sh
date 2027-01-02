@@ -12,6 +12,7 @@
 #
 # 幂等：可重复执行。只增/改/删指向本仓库的软链；目标处（或 ~/.codex/skills 下）
 # 与跟踪技能同名的实体旧副本，会先挪到备份目录再建软链，可逆不丢数据。
+# 宿主不存在（CLI 型找不到可执行文件；copilot/codebuddy 无配置根目录）则跳过，不算漂移。
 #
 # 用法：
 #   scripts/sync-agent-skills.sh                        # 同步全部已安装宿主
@@ -47,7 +48,7 @@ while [ $# -gt 0 ]; do
     --target=*)
       TARGETS="${TARGETS:+$TARGETS,}${1#*=}"
       ;;
-    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     *) echo "unknown arg: $1 (try --help)" >&2; exit 2 ;;
   esac
   shift
@@ -67,6 +68,51 @@ dest_for() {
     codebuddy) printf '%s\n' "${CODEBUDDY_SKILLS_DIR:-$HOME/.codebuddy/skills}" ;;
     opencode)  printf '%s\n' "${OPENCODE_SKILLS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills}" ;;
     *) return 1 ;;
+  esac
+}
+
+# 在 PATH 及常见安装位置查找宿主 CLI，找到则打印其路径
+find_host_bin() {
+  local name="$1" p
+  if p="$(command -v "$name" 2>/dev/null)" && [ -x "$p" ]; then
+    printf '%s\n' "$p"
+    return 0
+  fi
+  for p in \
+    "$HOME/.bun/bin/$name" \
+    "$HOME/.local/bin/$name" \
+    "$HOME/.npm-global/bin/$name" \
+    "$HOME/.opencode/bin/$name" \
+    "$HOME/.local/share/opencode/bin/$name" \
+    "$HOME/.config/opencode/bin/$name" \
+    "$HOME/Library/pnpm/$name" \
+    "$HOME/.volta/bin/$name" \
+    "$HOME/.asdf/shims/$name" \
+    "$HOME/.nvm/versions/node"/*/bin/"$name" \
+    "$HOME/.codex/packages/app-server-daemon/current/$name" \
+    /opt/homebrew/bin/"$name" \
+    /usr/local/bin/"$name"
+  do
+    if [ -x "$p" ]; then
+      printf '%s\n' "$p"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# 宿主是否真实存在：
+#   CLI 型（codex/pi/claude/dsh/opencode）→ 必须能找到同名可执行文件
+#   IDE 扩展型（copilot/codebuddy，通常无独立 CLI）→ 其配置根目录存在即视为已安装
+host_installed() {
+  local host="$1"
+  case "$host" in
+    copilot|codebuddy)
+      find_host_bin "$host" >/dev/null || [ -d "$(dirname "$(dest_for "$host")")" ]
+      ;;
+    *)
+      find_host_bin "$host" >/dev/null
+      ;;
   esac
 }
 
@@ -97,11 +143,12 @@ backup_move() {
 IFS=',' read -r -a target_list <<< "$TARGETS"
 for host in "${target_list[@]}"; do
   dest="$(dest_for "$host")" || { echo "unknown target: $host" >&2; exit 2; }
-  host_root="$(dirname "$dest")"
-
-  # 宿主未安装则跳过（只跳过，不算漂移）
-  if [ ! -d "$host_root" ]; then
-    echo "skip   $host: $host_root not found"
+  # 宿主不存在则跳过（只跳过，不算漂移）
+  if ! host_installed "$host"; then
+    case "$host" in
+      copilot|codebuddy) echo "skip   $host: $(dirname "$dest") not found" ;;
+      *) echo "skip   $host: CLI '$host' not found" ;;
+    esac
     continue
   fi
 

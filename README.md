@@ -118,6 +118,7 @@ scripts/sync-agent-skills.sh --check                # 只检查不写入，有�
 ```
 
 - 只同步 git 跟踪的技能；`.gitignore` 里的私有技能不会自动挂过去，既有指向私有技能的软链原样保留
+- 宿主不存在时跳过（不建目录、不算漂移）：`codex/pi/claude/dsh/opencode` 找不到同名可执行文件（查 PATH 以及 `~/.bun/bin`、`~/.nvm/versions/node/*/bin`、`~/.local/bin`、`/opt/homebrew/bin` 等常见位置）；`copilot/codebuddy` 是 IDE 扩展型宿主，以 `~/.copilot`、`~/.codebuddy` 配置根目录是否存在为准
 - 目标槽位（或 Codex 的 `~/.codex/skills`）里与跟踪技能同名的实体旧副本，会先挪到 `~/.workbuddy/skills-backup/` 再建软链
 - 指向本仓库但目标已不存在的悬空软链会被清理
 - 新增/删除技能或 `git pull` 之后重跑一次即可（本机仓库的 `post-merge` 钩子已自动调用）
