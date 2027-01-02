@@ -273,7 +273,7 @@ test('cli: hermetic run, --json, --explain, usage error', () => {
       fs.mkdirSync(path.join(skillsDir, name));
       fs.writeFileSync(
         path.join(skillsDir, name, 'SKILL.md'),
-        `---\nname: ${name}\ndescription: ${desc}\ninvocation: model\n---\n\n# ${name}\n`,
+        `---\nname: ${name}\ndescription: ${desc}\n---\n\n# ${name}\n`,
       );
     };
     writeSkill('lean-bugfix-CN', '排查 修复 服务器崩溃 接口超时 报错 测试失败');
@@ -360,18 +360,9 @@ test('hasMirrorTwins: only true when a target has both language variants', () =>
   assert.equal(hasMirrorTwins(single, 'lean-'), false);
 });
 
-test('checkCatalog: invocation gating, naming and description limits', () => {
-  const base = { dir: 'demo', description: 'short desc', invocation: 'model', disableModelInvocation: false };
+test('checkCatalog: naming and description limits', () => {
+  const base = { dir: 'demo', description: 'short desc' };
   assert.deepEqual(checkCatalog([{ ...base, name: 'demo' }]).errors, []);
-
-  const noInv = checkCatalog([{ ...base, name: 'demo', invocation: null }]).errors;
-  assert.ok(noInv.some((e) => e.includes('missing invocation')));
-
-  const userNoFlag = checkCatalog([{ ...base, name: 'demo', invocation: 'user' }]).errors;
-  assert.ok(userNoFlag.some((e) => e.includes('requires disable-model-invocation')));
-
-  const modelFlag = checkCatalog([{ ...base, name: 'demo', disableModelInvocation: true }]).errors;
-  assert.ok(modelFlag.some((e) => e.includes('conflicts with disable-model-invocation')));
 
   const wrongName = checkCatalog([{ ...base, name: 'other' }]).errors;
   assert.ok(wrongName.some((e) => e.includes('does not match the directory name')));
@@ -388,8 +379,8 @@ test('checkCatalog: invocation gating, naming and description limits', () => {
 
 test('evaluate: warns when a positive prompt copies description wording', () => {
   const skills = [
-    { name: 'lean-bugfix', description: 'debug broken server crashes failing tests and errors', dir: 'lean-bugfix', invocation: 'model' },
-    { name: 'unrelated', description: '把文本读成音频生成 m4a 文件', dir: 'unrelated', invocation: 'model' },
+    { name: 'lean-bugfix', description: 'debug broken server crashes failing tests and errors', dir: 'lean-bugfix' },
+    { name: 'unrelated', description: '把文本读成音频生成 m4a 文件', dir: 'unrelated' },
   ];
   const copied = makeCase(
     'lean-bugfix',
@@ -418,12 +409,12 @@ test('cli: mirror auto-detection keeps English-described targets visible for Chi
     fs.mkdirSync(path.join(skillsDir, 'lean-bugfix'));
     fs.writeFileSync(
       path.join(skillsDir, 'lean-bugfix', 'SKILL.md'),
-      '---\nname: lean-bugfix\ndescription: debug broken server crashes, failing tests and errors\ninvocation: model\n---\n\n# lean-bugfix\n',
+      '---\nname: lean-bugfix\ndescription: debug broken server crashes, failing tests and errors\n---\n\n# lean-bugfix\n',
     );
     fs.mkdirSync(path.join(skillsDir, 'unrelated'));
     fs.writeFileSync(
       path.join(skillsDir, 'unrelated', 'SKILL.md'),
-      '---\nname: unrelated\ndescription: 把文本读成音频生成 m4a 文件\ninvocation: model\n---\n\n# unrelated\n',
+      '---\nname: unrelated\ndescription: 把文本读成音频生成 m4a 文件\n---\n\n# unrelated\n',
     );
     fs.writeFileSync(
       path.join(casesDir, 'lean-bugfix.json'),

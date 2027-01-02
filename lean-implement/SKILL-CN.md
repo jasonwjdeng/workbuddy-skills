@@ -1,7 +1,6 @@
 ---
 name: lean-implement
 description: 编排类 skill（user-invoked，仅用户拿着计划明确要求执行时启动，不自动触发）。按计划执行的开发流程：先批判性读计划，逐任务执行并逐个验证，阻塞就停下问而不是猜。触发词：按计划实现、开工、开始开发、implement、execute the plan。
-invocation: user
 ---
 
 # Lean Implement — 照计划做，阻塞就问

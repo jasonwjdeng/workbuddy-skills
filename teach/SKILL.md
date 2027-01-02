@@ -1,9 +1,7 @@
 ---
 name: teach
 description: 把一块代码或子系统的「是什么、怎么跑、为何这样设计」织成一次按提问者节奏展开的平实讲解；真正调用 how 与 why 两个技能取材，不自己重挖，先给最小完整答案再逐层加，配一组渐进构建的图，输出是讲解本身而非工作汇报。触发词：/teach、把这个子系统讲给我听、讲懂这块改动、帮我真正搞明白这套机制、把现状和来龙去脉一起讲清楚。零基础学一门语言请用 lean-learn，只看现状请用 how，只查动机请用 why。
-invocation: user
 disable-model-invocation: true
-agent_created: true
 ---
 
 # Teach — 把 how 与 why 织成一次讲解

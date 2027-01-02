@@ -1,9 +1,7 @@
 ---
 name: how
 description: 以只读子 agent 一次性探索代码库，产出面向资深工程师的架构讲解与心智模型：运行时流程、关键类型与数据结构、文件落位与分层归属、非显然的坑；不改代码、不自行重写结论。触发词：/how、代码怎么实现的、架构讲解、走读代码、这个子系统怎么运转、该放哪一层、归哪个模块管。问「为什么这么设计」请改用 why，概念教学请用 lean-learn。
-invocation: user
 disable-model-invocation: true
-agent_created: true
 ---
 
 # How — 只读代码讲解

@@ -1,8 +1,8 @@
 ---
 name: english-speaking-coach
 description: "英语朗读/口语评测教练。对用户的朗读录音做客观测量 + 三维评分（发音准确性、语音语调、语速与流畅度），指出读错的单词、语调不自然的位置与语速问题，并给出跟读改进方案。触发场景：用户发来朗读录音要求打分/点评/纠音，说「帮我听听读得怎么样」「评估我的发音」「口语陪练」，或要求把 output/ 里的改稿朗读后做反馈。"
-agent_created: true
-invocation: model
+disable-model-invocation: false
+user-invocable: true
 ---
 
 # English Speaking Coach — 朗读录音评测

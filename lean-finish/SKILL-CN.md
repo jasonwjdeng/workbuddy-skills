@@ -1,7 +1,6 @@
 ---
 name: lean-finish
 description: 纪律类 skill（model-invoked，实现完成且测试全绿、需要决定如何整合时自动生效）。分支收尾流程：验证测试 → 检测环境 → 确认基分支 → 呈现选项 → 执行选择 → 清理。触发词：收尾、完成了、merge、合并分支、create PR。
-invocation: model
 ---
 
 # Lean Finish — 分支收尾

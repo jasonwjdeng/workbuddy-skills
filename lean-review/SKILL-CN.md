@@ -1,7 +1,6 @@
 ---
 name: lean-review
 description: 个人开发自用的纪律类 skill（model-invoked，声称完成/提交前自动生效，不用于团队设计文档评审）：完成前验证与提交前评审，先跑验证拿证据再做结论，按严重度评审 diff。触发词：review、验证、检查、差不多了、提交前、做完了。
-invocation: model
 ---
 
 # Lean Review — 先证据，后结论

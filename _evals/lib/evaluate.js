@@ -59,8 +59,6 @@ function loadSkills(skillsDir) {
       description: String(fm.description).trim(),
       dir,
       file,
-      invocation: fm.invocation ? String(fm.invocation).trim() : null,
-      disableModelInvocation: String(fm['disable-model-invocation'] || '').trim() === 'true',
       body: src,
     });
   }
@@ -86,8 +84,8 @@ function hasMirrorTwins(skills, targetPrefix = 'lean-') {
 }
 
 /**
- * Tier-1 catalog contract: frontmatter shape, invocation gating, and local
- * references. Pure apart from reading `skill.file` when present.
+ * Tier-1 catalog contract: frontmatter shape and local references.
+ * Pure apart from reading `skill.file` when present.
  */
 function checkCatalog(skills) {
   const errors = [];
@@ -107,16 +105,6 @@ function checkCatalog(skills) {
       errors.push(`catalog: ${label}: description is empty`);
     } else if (desc.length > MAX_DESCRIPTION) {
       errors.push(`catalog: ${label}: description is ${desc.length} chars (max ${MAX_DESCRIPTION})`);
-    }
-
-    if (!s.invocation) {
-      errors.push(`catalog: ${s.name}: missing invocation (declare "invocation: model" or "invocation: user")`);
-    } else if (s.invocation !== 'user' && s.invocation !== 'model') {
-      errors.push(`catalog: ${s.name}: invocation "${s.invocation}" must be "model" or "user"`);
-    } else if (s.invocation === 'user' && !s.disableModelInvocation) {
-      errors.push(`catalog: ${s.name}: invocation: user requires disable-model-invocation: true`);
-    } else if (s.invocation === 'model' && s.disableModelInvocation) {
-      errors.push(`catalog: ${s.name}: invocation: model conflicts with disable-model-invocation: true`);
     }
 
     if (!s.body) continue;
@@ -201,11 +189,10 @@ function evaluate({
   const targets = skills.filter((s) => s.name.startsWith(targetPrefix));
   const caseFiles = new Set(cases.map((c) => c.file));
   const descTokens = new Map(skills.map((s) => [s.name, new Set(tokenize(s.description))]));
-  const modelSkills = skills.filter((s) => s.invocation === 'model');
-  const untested = modelSkills.filter((s) => !caseFiles.has(`${s.name}.json`)).map((s) => s.name);
+  const untested = skills.filter((s) => !caseFiles.has(`${s.name}.json`)).map((s) => s.name);
   if (untested.length) {
     warnings.push(
-      `${untested.length} model-invoked skill(s) have no eval case (add cases/${untested[0]}.json or similar): ${untested.join(', ')}`,
+      `${untested.length} skill(s) have no eval case (add cases/${untested[0]}.json or similar): ${untested.join(', ')}`,
     );
   }
 

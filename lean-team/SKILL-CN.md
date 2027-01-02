@@ -1,7 +1,6 @@
 ---
 name: lean-team
 description: 编排类 skill（user-invoked，仅用户明确要求时启动）。用 agent 团队执行实施计划：主会话做 controller（协调+裁决，不写码），按 S/M/L 分级派遣 implementer / reviewer subagent。触发词：agent team、团队执行、SDD、用团队做、subagent 开发。
-invocation: user
 ---
 
 # Lean Team — 团队执行计划

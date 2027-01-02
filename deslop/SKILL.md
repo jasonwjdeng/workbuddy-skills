@@ -1,7 +1,8 @@
 ---
 name: deslop
 description: 清理当前分支 diff 里 AI 生成的 Java / Python 代码 slop 并统一风格（旁白注释、防御性死代码、类型逃逸、深嵌套、过度包装、与周边不一致）。触发词：deslop、清 slop、提交前清理、清理 diff 里的 AI 味、代码发胀、去掉 AI 味、review 前自查。
-invocation: model
+disable-model-invocation: false
+user-invocable: true
 ---
 
 # 清理 AI 代码 slop（Java / Python）

@@ -1,7 +1,6 @@
 ---
 name: lean-worktree
 description: 纪律类 skill（model-invoked）。开始需要隔离的功能开发或执行实施计划前使用：先检测是否已在隔离环境，再用原生工具或 git worktree 创建隔离工作区，跑通基线测试后才开工。触发词：worktree、隔离工作区、新分支开发。
-invocation: model
 ---
 
 # Lean Worktree — 隔离开工

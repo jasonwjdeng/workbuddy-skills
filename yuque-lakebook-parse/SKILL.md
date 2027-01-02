@@ -3,8 +3,8 @@ name: yuque-lakebook-parse
 description: 解析语雀（Yuque）导出的 .lakebook 文件，还原为 Markdown / CSV 并保留知识库目录层级，用于迁移、归档与二次加工。当用户提供 .lakebook 文件或语雀导出包，或提出解析、迁移、备份语雀知识库，以及询问能否解析 lakebook / Lake 格式时使用。触发词：lakebook、语雀导出、语雀迁移、语雀备份、Lake 格式、yuque export。
 version: 1.3.0
 category: knowledge-management
-agent_created: true
-invocation: model
+disable-model-invocation: false
+user-invocable: true
 ---
 
 # 语雀 lakebook 解析

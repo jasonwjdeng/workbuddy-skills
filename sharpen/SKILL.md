@@ -1,9 +1,7 @@
 ---
 name: sharpen
 description: 把用户的任务往「更深」而不是「更大」改，先回答四个追问再重写提示词：领域高手会多做哪一步、会从哪份最原始的材料起步、用什么具体方法与工具、除你我和 agent 之外什么能证明结果是对的；凡能靠实验定夺的选择要求先做原型并按观察推荐，偏好类判断留给用户。触发词：/sharpen、把这个任务再挖深一点、帮我打磨提示词、别把范围铺大、怎么写得更专业、任务深度不够。
-invocation: user
 disable-model-invocation: true
-agent_created: true
 ---
 
 # Sharpen — 往深里挖，不往大里铺

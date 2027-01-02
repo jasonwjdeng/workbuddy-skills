@@ -20,29 +20,24 @@ skills/
 └── README-java-quality.md  Java 质量治理流程说明
 ```
 
-每个技能目录以 `SKILL.md` 为入口，frontmatter 包含 `name`、`description`；lean 系列还带有 `invocation`：
-
-- `model`：模型自动触发（纪律类）
-- `user`：仅用户显式要求时启动（编排类）
-
-宿主实际拦截自动触发靠 `disable-model-invocation: true`，`user` 类技能通常两个字段并写（`invocation: user` + `disable-model-invocation: true`），调用时用 `/<name>` 显式触发。
+每个技能目录以 `SKILL.md` 为入口，frontmatter 包含 `name`、`description` 与调用控制。除移植自 pstack 的 10 个技能外，其余技能显式声明 `disable-model-invocation: false` 与 `user-invocable: true`（模型可自动触发，也可用 `/<name>` 手动调用；与宿主默认行为等价）。移植自 pstack 的 10 个技能按原版只声明 `disable-model-invocation: true`，仅支持 `/<name>` 手动调用，模型不会自动触发。
 
 ## 技能一览
 
 ### 开发流程（lean 系列）
 
-| skill | 触发 | 用途 |
-|---|---|---|
-| `lean-design` | user | 轻量设计前置：分类、批量需求澄清、一次确认后写代码 |
-| `lean-worktree` | model | 开工前建立隔离工作区：检测 → 原生工具 → `git worktree`，跑通基线再开始 |
-| `lean-implement` | user | 按计划逐任务实现，逐任务验证，阻塞就问 |
-| `lean-team` | user | 用 agent 团队执行计划：主会话作 controller，按 S/M/L 派遣 implementer / reviewer |
-| `lean-tdd` | model | 测试驱动开发：先写失败测试，再写最小实现 |
-| `lean-debug` | model | 系统化排障：先构建能变红的反馈回路，再定位根因 |
-| `lean-review` | model | 完成前验证与提交前评审：先跑验证拿证据，再按严重度评审 diff |
-| `lean-finish` | model | 分支收尾：验证测试、检测环境、确认基分支、整合与清理 |
-| `lean-research` | model | 证据优先调研：逐条引用、证据分级、可证伪条件 |
-| `lean-learn` | user | 有状态教学工作区：摸底、最近发展区、苏格拉底式检验、间隔复习 |
+| skill | 用途 |
+|---|---|
+| `lean-design` | 轻量设计前置：分类、批量需求澄清、一次确认后写代码 |
+| `lean-worktree` | 开工前建立隔离工作区：检测 → 原生工具 → `git worktree`，跑通基线再开始 |
+| `lean-implement` | 按计划逐任务实现，逐任务验证，阻塞就问 |
+| `lean-team` | 用 agent 团队执行计划：主会话作 controller，按 S/M/L 派遣 implementer / reviewer |
+| `lean-tdd` | 测试驱动开发：先写失败测试，再写最小实现 |
+| `lean-debug` | 系统化排障：先构建能变红的反馈回路，再定位根因 |
+| `lean-review` | 完成前验证与提交前评审：先跑验证拿证据，再按严重度评审 diff |
+| `lean-finish` | 分支收尾：验证测试、检测环境、确认基分支、整合与清理 |
+| `lean-research` | 证据优先调研：逐条引用、证据分级、可证伪条件 |
+| `lean-learn` | 有状态教学工作区：摸底、最近发展区、苏格拉底式检验、间隔复习 |
 
 典型链路：`lean-design → lean-worktree → lean-tdd → lean-review → lean-finish`；需要多人协作时可用 `lean-team` 执行计划。
 
@@ -55,23 +50,23 @@ skills/
 | `mutator` | 变异测试验证测试有效性（Java 用 PIT，其他用隔离副本 guard） |
 | `deslop` | 清理 diff 中 AI 生成的代码 slop（旁白注释、死代码、过度包装等） |
 | `design-doc` | 面向团队评审的轻量 Design Doc 编写与评审 |
-| `how` | 只读探索代码库，产出面向资深工程师的架构讲解与心智模型（移植自 pstack） |
-| `why` | 从 commit 与 PR/MR 讨论追溯设计动机，引用原话、标注推断、说明记录未答（移植自 pstack） |
-| `teach` | 调用 how + why 织成按提问者节奏展开的平实讲解，渐进图示、输出即讲解本身（移植自 pstack） |
+| `how` | 只读探索代码库，产出面向资深工程师的架构讲解与心智模型（移植自 pstack v0.15.51，仅手动调用） |
+| `why` | 从 commit 与 PR/MR 讨论追溯设计动机，引用原话、标注推断、说明记录未答（移植自 pstack v0.15.51，仅手动调用） |
+| `teach` | 调用 how + why 织成按提问者节奏展开的平实讲解，渐进图示、输出即讲解本身（移植自 pstack v0.15.51，仅手动调用） |
 
 治理链示例见 `README-java-quality.md`：`lean-tdd → [deslop → mutator → dryer → crapper] → lean-review → lean-finish`。
 
-### 表达与写作（移植自 pstack v0.15.51）
+### 表达与写作
 
 | skill | 用途 |
 |---|---|
-| `in-your-own-words` | 开工前用白话复述用户目标与要解决的问题，对齐后再动手 |
-| `bro` | 把 agent 上一条回复用平实人话重述，去术语、不增删事实 |
-| `unslop` | 按稳定编号的 AI 腔模式清单扫描并改写中英文文本（英文 3–33 / 中文 Z01–Z19 + `slop_zh.py` 扫描器）；`technical-writing` 的模式目录 |
-| `technical-writing` | Diátaxis 四模式（结构层）+ 英文表达层（Google 文风、STE、Global English）+ 中文表达层（排版、句式、术语 + `check_zh.py`） |
-| `no-prose` | 把 agent 面向散文转成代码/类型/lint/测试，幸存文本用盲法消融判定去留 |
-| `sharpen` | 四问把任务往深里挖而非铺大，重写提示词并要求实验可决处先做原型（移植自 pstack） |
-| `reframe` | 用专业行话与邻近领域术语重写描述，8–12 个术语均需打开链接核实（移植自 pstack） |
+| `in-your-own-words` | 开工前用白话复述用户目标与要解决的问题，对齐后再动手（移植自 pstack v0.15.51，仅手动调用） |
+| `bro` | 把 agent 上一条回复用平实人话重述，去术语、不增删事实（移植自 pstack v0.15.51，仅手动调用） |
+| `unslop` | 按稳定编号的 AI 腔模式清单扫描并改写中英文文本（英文 3–33 / 中文 Z01–Z19 + `slop_zh.py` 扫描器）；`technical-writing` 的模式目录（移植自 pstack v0.15.51，仅手动调用） |
+| `technical-writing` | Diátaxis 四模式（结构层）+ 英文表达层（Google 文风、STE、Global English）+ 中文表达层（排版、句式、术语 + `check_zh.py`）（移植自 pstack v0.15.51，仅手动调用） |
+| `no-prose` | 把 agent 面向散文转成代码/类型/lint/测试，幸存文本用盲法消融判定去留（移植自 pstack v0.15.51，仅手动调用） |
+| `sharpen` | 四问把任务往深里挖而非铺大，重写提示词并要求实验可决处先做原型（移植自 pstack v0.15.51，仅手动调用） |
+| `reframe` | 用专业行话与邻近领域术语重写描述，8–12 个术语均需打开链接核实（移植自 pstack v0.15.51，仅手动调用） |
 | `human-writing` | 活人感中文长文创作与改稿（上游 [`KKKKKhazix/human-writing`](https://github.com/KKKKhazix/human-writing) v1.2.0，MIT）；先清点材料再动笔，自带 `check_prose.py` 硬规则检查 |
 
 组合：`/in-your-own-words` 开工前对齐 → `/technical-writing` 写作（内部调用 `/unslop`）→ `/no-prose` 精简 agent 规则；代码 diff 的 AI slop 走 `deslop`；中文长文创作走 `human-writing`（其 description 明确公文、合同、技术文档、代码与翻译不用它）。
@@ -128,7 +123,7 @@ scripts/sync-agent-skills.sh --check                # 只检查不写入，有�
 
 `_evals/` 提供确定性的技能路由评测，检查：
 
-- 目录契约（Tier-1）：`name` 与目录名一致、description ≤1024 字符、`invocation` 必填且与 `disable-model-invocation` 自洽、`../` 引用可解析、`/命令` 指向已装技能
+- 目录契约（Tier-1）：`name` 与目录名一致、description ≤1024 字符、`../` 引用可解析、`/命令` 指向已装技能
 - 每个 `lean-*` skill 是否有对应 case
 - 正例 prompt 是否让目标 skill 排进 top_k（rank-1 率受 `baseline.json` 棘轮约束）
 - 负例 prompt 是否被声明的 owner 压过
@@ -142,7 +137,7 @@ node _evals/run-evals.js --update-baseline
 node --test _evals/test/run-evals.test.js
 ```
 
-当前基线：42 skills（33 个受 git 跟踪 + 9 个 gitignore 私有；含 10 个 `lean-*` target）、17 个 case，91 正例 + 54 负例共 145/145 通过，rank-1 100%；另有 1 条预期 warning（11 个 model-invoked 技能暂无 case，其中 9 个是 gitignore 私有技能，另 2 个是受跟踪的 `human-writing`、`pdf-digest`）。评测细节见 [`_evals/README.md`](_evals/README.md)。
+当前基线：42 skills（33 个受 git 跟踪 + 9 个 gitignore 私有；含 10 个 `lean-*` target）、17 个 case，91 正例 + 54 负例共 145/145 通过，rank-1 100%；另有 1 条预期 warning：25 个技能暂无 eval case（其中 10 个是仅手动调用的 pstack 移植技能，其余 15 个为 model-invoked，含 9 个 gitignore 私有技能）。评测细节见 [`_evals/README.md`](_evals/README.md)。
 
 > 注意：中文版 `SKILL-CN.md` 不会被宿主注册，也不参与当前评测；评测只加载英文 `SKILL.md`。
 

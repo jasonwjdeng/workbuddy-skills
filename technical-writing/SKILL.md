@@ -1,9 +1,7 @@
 ---
 name: technical-writing
 description: 分层技术写作标准，入口只做选层与结构：Diátaxis 四模式（结构层）；英文表达层（Google 开发者文风、STE 受控语言、Global English 消歧）在 references/en.md；中文表达层（排版、句式、术语、标题结构 + 可运行的检查器）在 references/zh.md。触发词：/technical-writing、写文档、改 README、写 RFC、写 PR 描述、写 commit message、评审技术文档、写中文文档、改中文 README、写中文设计文档、这条写得太绕。
-invocation: user
 disable-model-invocation: true
-agent_created: true
 ---
 
 # Technical writing — 分层技术写作标准

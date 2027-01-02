@@ -1,9 +1,7 @@
 ---
 name: why
 description: 从记录而不是代码里回答「当初为什么这么设计」「为什么选了 Y」「这个阈值有什么依据」，覆盖设计动机、取舍、回归与复盘；追溯引入该实现的 commit 与 PR/MR 讨论及其后的每次改动，给出带引用的结论并标明推断边界。触发词：/why、为什么这么设计、当初为什么选了、设计取舍、阈值依据、这个限制是谁加的、有没有复盘记录。问「现在怎么实现」请改用 how。
-invocation: user
 disable-model-invocation: true
-agent_created: true
 ---
 
 # Why — 从记录里查动机

@@ -1,9 +1,7 @@
 ---
 name: unslop
 description: 按稳定编号的 AI 腔模式清单扫描并改写中英文文本，保留原意与语气；英文清单在 references/en.md（编号 3–33），中文清单在 references/zh.md（编号 Z01–Z19）并配有可运行的扫描器。可单独用于 /unslop，也被 technical-writing 等写作技能引用为模式目录。触发词：/unslop、去 AI 味、去掉 AI 腔、把这段英文改得像人写的、把这段中文改得像人写的、清掉套话和破折号、去掉客服腔。清理 Java/Python 代码 diff 里的 AI slop 请用 deslop。
-invocation: user
 disable-model-invocation: true
-agent_created: true
 ---
 
 # Unslop — AI 腔模式清单

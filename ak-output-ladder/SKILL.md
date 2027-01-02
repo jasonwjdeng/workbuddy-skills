@@ -1,9 +1,8 @@
 ---
 name: ak-output-ladder
 description: "把任意主题做成「最好理解的介质」——Karpathy 的四级输出阶梯：受控语言写作（ASD-STE100）→ 图表（SVG）→ 可交互网页（单文件 HTML）→ 讲解视频（3b1b 风格 + 语音旁白）。触发场景：用户说「用 AK 的方式讲 X」「按四级阶梯解释」「用 STE100 / 受控语言解释」「做成图表 / 做成可交互网页 / 做成讲解视频」「再往上一级」「把这篇笔记换成更好消化的介质」，或要求把某个概念从中英双语受控文本一路升级成图、网页、视频。也可用于把已有 Obsidian 笔记/文档升级介质形态。"
-invocation: user
-disable-model-invocation: true
-agent_created: true
+disable-model-invocation: false
+user-invocable: true
 ---
 
 # AK 四级输出阶梯 — 同一内容的四种介质

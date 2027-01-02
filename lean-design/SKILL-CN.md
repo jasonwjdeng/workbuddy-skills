@@ -1,7 +1,6 @@
 ---
 name: lean-design
 description: 个人开发自用的轻量设计前置流程（user-invoked，不面向团队评审，不自动产出团队设计文档）：用户要做新功能/新项目/修改现有代码并主动要求设计或对齐时，先完成分类、批量需求澄清和一次确认再写代码。需要团队设计分析时另用 design-doc。触发词：设计、方案、架构、做个/构建/实现 X、brainstorm、规划。
-invocation: user
 ---
 
 # Lean Design — 轻量设计前置

@@ -1,7 +1,6 @@
 ---
 name: lean-tdd
 description: 纪律类 skill（model-invoked，任务匹配时自动生效）。测试驱动开发流程：实现任何功能、修复 bug、重构或行为变更时使用，写实现代码之前先写失败测试。触发词：tdd、test first、写测试、测试先行、实现功能、重构。
-invocation: model
 ---
 
 # Lean TDD — 先红，后绿

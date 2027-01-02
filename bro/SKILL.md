@@ -1,9 +1,7 @@
 ---
 name: bro
 description: 把 agent 刚发出的上一条回复用平实人话重述一遍，去掉术语和冗长表述，不新增事实、不查代码、不改文件。触发词：/bro、说人话、这说的是啥、太术语了、换成人话再说一遍、刚才那段什么意思。对齐开工前目标请用 /in-your-own-words；清理写作中的 AI 腔请用 /unslop。
-invocation: user
 disable-model-invocation: true
-agent_created: true
 ---
 
 # Bro — 把上一条回复重说成人话

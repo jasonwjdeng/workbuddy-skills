@@ -1,9 +1,7 @@
 ---
 name: in-your-own-words
 description: 开工前用白话复述「你以为用户要达成的目标，以及要解决的问题」，先与目标对齐再动手，不新增事实、不查代码、不改文件。触发词：/in-your-own-words、先对齐一下目标、用你自己的话说说我要什么、我到底要解决什么问题。读不懂 agent 上一条回复请用 /bro；清理写作中的 AI 腔请用 /unslop。
-invocation: user
 disable-model-invocation: true
-agent_created: true
 ---
 
 # In your own words — 开工前复述目标

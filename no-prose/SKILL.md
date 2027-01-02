@@ -1,9 +1,7 @@
 ---
 name: no-prose
 description: 审计给 agent 看的非结构化散文，把可强制执行的规则改写成代码、类型、lint 或测试，剩下的文本再用盲法消融实验逐条证明价值并删减。触发词：/no-prose、精简 AGENTS.md、规则都写进代码、这些文档真的有用吗、把散文变成 lint、减少 agent 上下文里的废话。清理代码 diff 里的 AI slop 请用 deslop。
-invocation: user
 disable-model-invocation: true
-agent_created: true
 ---
 
 # No prose — 把散文赶进结构

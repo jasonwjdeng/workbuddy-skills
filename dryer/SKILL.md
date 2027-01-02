@@ -1,7 +1,8 @@
 ---
 name: dryer
 description: 检测并治理 Java/Maven 与 Python 项目中的代码重复：用 jscpd 分三遍扫描精确/改名/近似克隆，再结合变更原因、Rule of Three 与安全规则唯一性闸门决定是否抽象。不调用 Uncle Bob 的 dryer 二进制。当用户提到代码重复、复制粘贴、DRY、消除重复、抽取公共方法/父类、代码坏味道时使用。
-invocation: model
+disable-model-invocation: false
+user-invocable: true
 ---
 
 # Dryer (Java / Python 双栈版)

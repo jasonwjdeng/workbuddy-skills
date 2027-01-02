@@ -1,7 +1,8 @@
 ---
 name: lean-worktree
 description: "Discipline skill (model-invoked). Use before starting feature work that needs isolation or before executing an implementation plan — detect existing isolation first, then native tools, then git worktree fallback, and verify a clean test baseline before starting. Triggers: worktree, isolated workspace, new branch for this feature."
-invocation: model
+disable-model-invocation: false
+user-invocable: true
 ---
 
 # Lean Worktree — Isolate Before You Start

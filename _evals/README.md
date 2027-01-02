@@ -40,16 +40,16 @@ _evals/
 
 | 检查 | 规则 |
 |---|---|
-| 目录契约 | `name` == 目录名；`invocation` 必填且为 `model`/`user`；`user` 必带 `disable-model-invocation: true`，`model` 不得带；description ≤ 1024 字符；`../` 链接可解析；反引号 `/命令` 必须指向已装技能（否则 warning） |
+| 目录契约 | `name` == 目录名；description ≤ 1024 字符；`../` 链接可解析；反引号 `/命令` 必须指向已装技能（否则 warning） |
 | 覆盖 | 每个 `lean-*` skill 必须有 `cases/<name>.json`；case 的 `skill_name` 必须等于文件名；至少 3 正例 + 2 负例；有 case 的非 `lean-*` 技能同样受检 |
 | 提示词质量 | 正例 prompt 的 token 有 ≥90% 直接来自 description 时 warning（防止把触发词整句抄进 case）；≥4 个 token 才判 |
-| 盲区提示 | 合并成一条 warning 列出「`invocation: model` 但没有 case」的技能 |
+| 盲区提示 | 合并成一条 warning 列出「没有 case」的技能 |
 | 正例 | prompt 必须让目标 skill 排进 `top_k`（默认 3）且得分 > 0。只有排 #1 才计入 rank‑1 率；落在 top_k 内但非 #1 会以 `·` 列出并扣 rank‑1 |
 | 负例 | 目标 skill 不得排 #1（防描述过宽）。若带 `owner`，则该 `owner` 必须排在目标之前且得分 > 0（防止「两边都没命中」的空过） |
 | 碰撞 | 目录内任意两两 description 余弦 ≥ 0.75 报错，≥ 0.50 警告 |
 | 棘轮 | rank‑1 率低于 `baseline.json` 的 `min_rank1` 报错 |
 
-参与**竞争**的是 `~/.workbuddy/skills/*/SKILL.md` 全部 42 个 skill（均带可读 description）。`lean-*` 强制要 case；其它 model 技能可选补 case（补了就以同样严格度受检），没有 case 的 `invocation: user` 技能（design-doc、unslop、bro…）和本地私有技能作为干扰项/负例 owner 参与。
+参与**竞争**的是 `~/.workbuddy/skills/*/SKILL.md` 全部 42 个 skill（均带可读 description）。`lean-*` 强制要 case；其它技能可选补 case（补了就以同样严格度受检），没有 case 的技能（design-doc、unslop、bro…）和本地私有技能作为干扰项/负例 owner 参与。
 
 ## 与上游不同的两点适配
 
@@ -110,5 +110,4 @@ _evals/
 - 纯词法，判不了同义改写（「跑不通」≈「报错」）和否定（「不用团队」）；同义改写多的 prompt 会失真，因此 case 尽量覆盖「触发词直说」和「自然口语」两类句式，失分时先看 `--explain`。
 - Tier‑3 行为评测（headless agent 实跑 + 判分）未搬：成本是 token 且依赖具体宿主 CLI。本目录只做确定性 Tier‑1（schema/覆盖，内嵌在 evaluate 里）和 Tier‑2。
 - 中英文内容已合并到同一 skill 目录，但只有英文 `SKILL.md` 注册为技能；中文 prompt 的触发评测不在本套件范围内。
-- 覆盖是硬性的只有 `lean-*`；模型可自动触发的其它技能通过 `cases/<name>.json` 按需纳入（目前补了 7 个工具/流程技能），未写的只给一条汇总 warning，不代表它们没有描述问题。
-- `invocation: user` 的技能在宿主侧不会被自动触发，但词法评测仍把它们放进候选池（宿主门禁不在本套件建模范围内）；遇到这类技能靠前抢分时先看它是否是 `disable-model-invocation`。
+- 覆盖是硬性的只有 `lean-*`；其它技能通过 `cases/<name>.json` 按需纳入（目前补了 7 个工具/流程技能），未写的只给一条汇总 warning，不代表它们没有描述问题。

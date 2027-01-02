@@ -1,7 +1,6 @@
 ---
 name: lean-learn
 description: 编排类 skill（user-invoked，仅用户明确要求学习时启动）。把当前目录变成有状态的教学工作区：先摸底，再按最近发展区逐课教学，苏格拉底式检验，间隔复习。触发词：学习、教我、入门、teach、学一门、这本书带我读。
-invocation: user
 ---
 
 # Lean Learn — 有状态的教学工作区

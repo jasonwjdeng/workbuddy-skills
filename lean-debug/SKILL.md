@@ -1,7 +1,8 @@
 ---
 name: lean-debug
 description: "Discipline skill (model-invoked — applies automatically when a bug shows up). Systematic debugging workflow: use for any bug, test failure, build failure, unexpected behavior, or performance regression — build a red-capable feedback loop before proposing fixes. Triggers: debug, diagnose, fix this bug, why is this broken, failing test, performance regression."
-invocation: model
+disable-model-invocation: false
+user-invocable: true
 ---
 
 # Lean Debug — Loop First, Fix Second
