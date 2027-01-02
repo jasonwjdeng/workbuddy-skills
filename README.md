@@ -109,6 +109,7 @@ git clone git@github.com:jasonwjdeng/workbuddy-skills.git ~/.workbuddy/skills
 | `dsh` | `~/.dsh/skills` | 用户级 rank 高于 `~/.agents/skills` |
 | `copilot` | `~/.copilot/skills` | GitHub Copilot |
 | `codebuddy` | `~/.codebuddy/skills` | 只补受跟踪技能，不动其自有技能 |
+| `opencode` | `~/.config/opencode/skills` | 只补受跟踪技能，不动其自有技能 |
 
 ```bash
 scripts/sync-agent-skills.sh                        # 同步全部已安装宿主

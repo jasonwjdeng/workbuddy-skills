@@ -8,6 +8,7 @@
 #   dsh       -> ~/.dsh/skills
 #   copilot   -> ~/.copilot/skills
 #   codebuddy -> ~/.codebuddy/skills
+#   opencode  -> ~/.config/opencode/skills
 #
 # 幂等：可重复执行。只增/改/删指向本仓库的软链；目标处（或 ~/.codex/skills 下）
 # 与跟踪技能同名的实体旧副本，会先挪到备份目录再建软链，可逆不丢数据。
@@ -20,7 +21,8 @@
 #
 # 环境变量（覆盖默认路径）：
 #   AGENTS_SKILLS_DIR PI_SKILLS_DIR CLAUDE_SKILLS_DIR DSH_SKILLS_DIR
-#   COPILOT_SKILLS_DIR CODEBUDDY_SKILLS_DIR CODEX_HOME WORKBUDDY_SKILLS_BACKUP
+#   COPILOT_SKILLS_DIR CODEBUDDY_SKILLS_DIR OPENCODE_SKILLS_DIR
+#   CODEX_HOME WORKBUDDY_SKILLS_BACKUP
 
 set -euo pipefail
 
@@ -30,7 +32,7 @@ CODEX_HOME_DIR="${CODEX_HOME:-$HOME/.codex}"
 BACKUP_ROOT="${WORKBUDDY_SKILLS_BACKUP:-$HOME/.workbuddy/skills-backup}"
 BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-$$-agent-skills"
 
-ALL_HOSTS="codex,pi,claude,dsh,copilot,codebuddy"
+ALL_HOSTS="codex,pi,claude,dsh,copilot,codebuddy,opencode"
 MODE="sync"
 TARGETS=""
 
@@ -45,7 +47,7 @@ while [ $# -gt 0 ]; do
     --target=*)
       TARGETS="${TARGETS:+$TARGETS,}${1#*=}"
       ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
     *) echo "unknown arg: $1 (try --help)" >&2; exit 2 ;;
   esac
   shift
@@ -63,6 +65,7 @@ dest_for() {
     dsh)       printf '%s\n' "${DSH_SKILLS_DIR:-$HOME/.dsh/skills}" ;;
     copilot)   printf '%s\n' "${COPILOT_SKILLS_DIR:-$HOME/.copilot/skills}" ;;
     codebuddy) printf '%s\n' "${CODEBUDDY_SKILLS_DIR:-$HOME/.codebuddy/skills}" ;;
+    opencode)  printf '%s\n' "${OPENCODE_SKILLS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills}" ;;
     *) return 1 ;;
   esac
 }
