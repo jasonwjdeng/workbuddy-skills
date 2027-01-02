@@ -16,7 +16,7 @@ skills/
 ├── _shared/code-craft/     跨技能共享的规则与手法步骤卡（无 SKILL.md，非技能）
 ├── _evals/                 技能路由评测：case、评分器、单测、基线
 ├── scripts/
-│   └── sync-codex-skills.sh  把受 git 跟踪的技能软链到 ~/.agents/skills 供 Codex 发现
+│   └── sync-agent-skills.sh  把受 git 跟踪的技能软链到各宿主的技能目录
 └── README-java-quality.md  Java 质量治理流程说明
 ```
 
@@ -97,18 +97,29 @@ git clone git@github.com:jasonwjdeng/workbuddy-skills.git ~/.workbuddy/skills
 
 部分共享文档使用 `~/.workbuddy/skills/_shared/...` 绝对路径引用；若 clone 到其他位置，请按实际路径替换，或用软链接挂载到该位置。宿主只会加载包含 `SKILL.md` 的目录，`_shared/`、`_evals/` 等非技能目录会被忽略。
 
-### 接入 Codex
+### 接入各宿主（软链同步）
 
-Codex 会扫描 `~/.codex/skills` 与跨 agent 共享的 `~/.agents/skills`，并跟随其中的目录软链。`scripts/sync-codex-skills.sh` 把本仓库受 git 跟踪的技能以软链方式挂到 `~/.agents/skills`，仓库保持唯一源，改 `SKILL.md` 即时生效：
+`scripts/sync-agent-skills.sh` 把本仓库受 git 跟踪的技能以软链挂到各 coding agent 的技能发现目录，仓库保持唯一源，改 `SKILL.md` 即时生效：
+
+| 宿主 | 链接目录 | 说明 |
+|---|---|---|
+| `codex` | `~/.agents/skills` | Codex / pi / dsh 都会读的共享目录 |
+| `pi` | `~/.pi/agent/skills` | |
+| `claude` | `~/.claude/skills` | Claude Code |
+| `dsh` | `~/.dsh/skills` | 用户级 rank 高于 `~/.agents/skills` |
+| `copilot` | `~/.copilot/skills` | GitHub Copilot |
+| `codebuddy` | `~/.codebuddy/skills` | 只补受跟踪技能，不动其自有技能 |
 
 ```bash
-scripts/sync-codex-skills.sh          # 创建/纠正软链，清理已删除技能留下的悬空软链
-scripts/sync-codex-skills.sh --check  # 只检查不写入，有漂移时退出码 1
+scripts/sync-agent-skills.sh                        # 同步全部已安装宿主
+scripts/sync-agent-skills.sh --target pi,claude     # 只同步指定宿主
+scripts/sync-agent-skills.sh --check                # 只检查不写入，有漂移时退出码 1
 ```
 
-- 只同步 git 跟踪的技能；`.gitignore` 里的私有技能不会挂过去
-- 若 `~/.codex/skills` 下存在同名实体旧副本（会遮蔽新版本），脚本先把它挪到 `~/.workbuddy/skills-backup/` 备份，再建立软链
-- 新增/删除技能或 `git pull` 之后重跑一次即可
+- 只同步 git 跟踪的技能；`.gitignore` 里的私有技能不会自动挂过去，既有指向私有技能的软链原样保留
+- 目标槽位（或 Codex 的 `~/.codex/skills`）里与跟踪技能同名的实体旧副本，会先挪到 `~/.workbuddy/skills-backup/` 再建软链
+- 指向本仓库但目标已不存在的悬空软链会被清理
+- 新增/删除技能或 `git pull` 之后重跑一次即可（本机仓库的 `post-merge` 钩子已自动调用）
 
 ## 评测
 
